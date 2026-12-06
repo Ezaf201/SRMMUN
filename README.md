@@ -8,6 +8,7 @@ Official web platform for the College Cultural Fest—combining a responsive pub
 
 ## Documentation
 
+- [Design System](./resources/stitch-ui/extracted/srmmun_design_system.md) — Typography, brand palette, component conventions, and homepage card interaction standards.
 - [Product Requirements Document (PRD)](./resources/PRD.md) — Milestone-by-milestone requirements, stepwise tasks, and acceptance checklists.
 - [Flow Design & Technical Architecture](./resources/ARCHITECTURE_AND_FLOW_DESIGN.md) — System diagrams, user/payment/OTP/check-in flows, ER diagram, and security model.
 - [Requirements Blueprint (.docx)](./College_Cultural_Fest_Website_Requirements_Blueprint_Final.docx) — Original project specification, Registration Workflow Addendum, and Animation Stack Decision.

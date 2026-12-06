@@ -100,6 +100,9 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-light-surface text-light-on-surface">
+      <a href="#admin-main-content" className="skip-link">
+        Skip to main content
+      </a>
       {/* Staff Authenticated Header */}
       <header className="sticky top-0 z-40 border-b border-antique-gold/40 bg-midnight-navy text-pure-white">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-gutter-md px-gutter-md lg:h-20 lg:px-gutter-lg">
@@ -208,7 +211,7 @@ export function AdminLayout() {
         {/* Desktop Persistent Sidebar */}
         <aside
           aria-label="Admin Console Modules"
-          className="hidden w-64 shrink-0 flex-col gap-1.5 border-r border-border-hairline bg-pure-white p-gutter-md lg:flex"
+          className="hidden w-64 shrink-0 flex-col gap-1.5 border-r border-border-hairline bg-pure-white p-gutter-md lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-5rem)] lg:self-start lg:overflow-y-auto"
         >
           {ADMIN_GROUPS.map((group, idx) => (
             <div key={group.heading} className="flex flex-col gap-1">
@@ -271,7 +274,7 @@ export function AdminLayout() {
         </div>
 
         {/* Main Workspace */}
-        <main className="flex-1 p-gutter-md lg:p-gutter-xl">
+        <main id="admin-main-content" className="admin-workspace-main flex-1 p-gutter-md lg:p-gutter-xl" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

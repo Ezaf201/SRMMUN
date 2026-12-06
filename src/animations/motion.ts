@@ -1,5 +1,6 @@
 import { animate, createScope, cubicBezier, stagger, type Scope } from 'animejs';
 import { useEffect, type RefObject } from 'react';
+import type Lenis from 'lenis';
 
 export const EASE_EDITORIAL = cubicBezier(0.22, 1, 0.36, 1);
 export const EASE_SURFACE = cubicBezier(0.16, 1, 0.3, 1);
@@ -62,6 +63,7 @@ export function useScrollReveal(
   rootRef: RefObject<HTMLElement | null>,
   selector = '.reveal-item',
   threshold = 0.14,
+  refreshKey?: string,
 ) {
   useEffect(() => {
     if (prefersReducedMotion() || !rootRef.current) return;
@@ -80,9 +82,8 @@ export function useScrollReveal(
           const target = entry.target as HTMLElement;
           scope.add(() => {
             animate(target, {
-              translateY: [20, 0],
               opacity: [0, 1],
-              duration: 540,
+              duration: 680,
               ease: EASE_EDITORIAL,
             });
           });
@@ -101,7 +102,82 @@ export function useScrollReveal(
       observer.disconnect();
       scope.revert();
     };
-  }, [rootRef, selector, threshold]);
+  }, [rootRef, selector, threshold, refreshKey]);
+}
+
+export function usePageMotion(
+  rootRef: RefObject<HTMLElement | null>,
+  routeKey: string,
+) {
+  useEffect(() => {
+    if (prefersReducedMotion() || !rootRef.current) return;
+
+    const page = rootRef.current.querySelector<HTMLElement>('.page-route-motion');
+    if (!page) return;
+
+    const scope = createScope({ root: rootRef });
+    scope.add(() => {
+      animate(page, {
+        opacity: [0.35, 1],
+        duration: 680,
+        ease: EASE_EDITORIAL,
+      });
+    });
+
+    return () => {
+      scope.revert();
+    };
+  }, [rootRef, routeKey]);
+
+  useScrollReveal(
+    rootRef,
+    '.page-route-motion section:not(:first-of-type)',
+    0.05,
+    routeKey,
+  );
+}
+
+export function useLenisScroll() {
+  useEffect(() => {
+    const isDesktop =
+      window.matchMedia?.('(min-width: 768px) and (hover: hover) and (pointer: fine)')
+        .matches ?? false;
+    if (!isDesktop || prefersReducedMotion()) return;
+
+    let active = true;
+    let frameId = 0;
+    let lenis: Lenis | null = null;
+
+    void import('lenis')
+      .then(({ default: Lenis }) => {
+        if (!active) return;
+
+        lenis = new Lenis({
+          autoRaf: false,
+          anchors: true,
+          lerp: 0.085,
+          smoothWheel: true,
+          syncTouch: false,
+        });
+
+        const raf = (time: number) => {
+          lenis?.raf(time);
+          frameId = window.requestAnimationFrame(raf);
+        };
+        frameId = window.requestAnimationFrame(raf);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          console.error('Unable to initialize smooth page scrolling.', error);
+        }
+      });
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frameId);
+      lenis?.destroy();
+    };
+  }, []);
 }
 
 export { animate, stagger };

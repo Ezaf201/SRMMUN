@@ -24,6 +24,17 @@ export function Navbar() {
     });
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen]);
+
   const isNavActive = (path: string) => {
     if (path.includes('#')) {
       const [base, hash] = path.split('#');
@@ -110,6 +121,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
+            aria-controls="mobile-primary-navigation"
             className="flex h-10 w-10 items-center justify-center rounded-sm border border-antique-gold/60 text-pure-white"
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -121,6 +133,7 @@ export function Navbar() {
 
       {mobileOpen ? (
         <nav
+          id="mobile-primary-navigation"
           ref={drawerRef}
           aria-label="Mobile Navigation"
           className="flex flex-col gap-gutter-md border-t border-antique-gold/30 bg-midnight-navy px-gutter-md py-gutter-lg lg:hidden"

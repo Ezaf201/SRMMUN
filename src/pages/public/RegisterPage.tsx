@@ -323,7 +323,14 @@ export function RegisterPage() {
             Step 0{stage} / 05
           </span>
         </div>
-        <div className="grid grid-cols-5 gap-1.5" aria-label="Registration Progress">
+        <div
+          className="grid grid-cols-5 gap-1.5"
+          role="progressbar"
+          aria-label="Registration progress"
+          aria-valuemin={1}
+          aria-valuemax={5}
+          aria-valuenow={stage}
+        >
           {STEPS.map((s) => (
             <div
               key={s.num}
@@ -464,6 +471,7 @@ export function RegisterPage() {
                   <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
                     <button
                       type="button"
+                      aria-pressed={institutionType === 'SRM'}
                       onClick={() => {
                         setInstitutionType('SRM');
                         setStage1Error(null);
@@ -498,6 +506,7 @@ export function RegisterPage() {
 
                     <button
                       type="button"
+                      aria-pressed={institutionType === 'NON_SRM'}
                       onClick={() => {
                         setInstitutionType('NON_SRM');
                         setStage1Error(null);
@@ -540,6 +549,8 @@ export function RegisterPage() {
                     </span>
                     <input
                       type="text"
+                      autoComplete="name"
+                      required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Delegate full legal name"
@@ -552,6 +563,9 @@ export function RegisterPage() {
                     </span>
                     <input
                       type="email"
+                      autoComplete="email"
+                      inputMode="email"
+                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="delegate@institution.edu"
@@ -564,6 +578,9 @@ export function RegisterPage() {
                     </span>
                     <input
                       type="tel"
+                      autoComplete="tel"
+                      inputMode="tel"
+                      required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 9XXXXXXXXX"
@@ -647,6 +664,7 @@ export function RegisterPage() {
                         </span>
                         <input
                           type="text"
+                          autoComplete="organization"
                           value={nonSrmCollege}
                           onChange={(e) => setNonSrmCollege(e.target.value)}
                           placeholder="Enter your college or university name"

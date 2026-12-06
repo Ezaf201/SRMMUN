@@ -7,6 +7,8 @@ import {
   prefersReducedMotion,
   stagger,
 } from '@/animations/motion';
+import { DiplomaticScene } from '@/components/home/DiplomaticScene';
+import { ParticipantPassPreview } from '@/components/home/ParticipantPassPreview';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
   BRAND_ASSETS,
@@ -21,6 +23,7 @@ import {
 
 export function HomePage() {
   useDocumentTitle('Where Diplomacy Meets Ideas | SRMIST Delhi-NCR');
+  const aboutHeadline = 'A Forum Built for Deliberate Statesmanship.';
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
@@ -113,7 +116,25 @@ export function HomePage() {
             sec.dataset.animated = '1';
 
             scope.add(() => {
-              const headings = sec.querySelectorAll('h2, h3');
+              const wordHeadings =
+                sec.querySelectorAll<HTMLElement>('.home-word-heading');
+              if (wordHeadings.length > 0) {
+                const words = Array.from(
+                  wordHeadings,
+                  (heading) => heading.children,
+                ).flatMap((children) => Array.from(children));
+                animate(words, {
+                  translateY: [24, 0],
+                  opacity: [0, 1],
+                  duration: 620,
+                  delay: stagger(45),
+                  ease: EASE_EDITORIAL,
+                });
+              }
+
+              const headings = sec.querySelectorAll(
+                'h2:not(.home-word-heading), h3',
+              );
               if (headings.length > 0) {
                 animate(headings, {
                   translateY: [22, 0],
@@ -124,15 +145,64 @@ export function HomePage() {
                 });
               }
 
-              const cards = sec.querySelectorAll('article, .committee-row');
-              if (cards.length > 0) {
-                animate(cards, {
-                  translateY: [20, 0],
-                  opacity: [0.45, 1],
-                  duration: 650,
-                  delay: stagger(80),
+              const journeyCards = sec.querySelectorAll<HTMLElement>(
+                '.journey-step-list > article',
+              );
+              if (journeyCards.length > 0) {
+                animate(journeyCards, {
+                  translateY: [18, 0],
+                  scale: [0.985, 1],
+                  opacity: [0, 1],
+                  duration: 820,
+                  delay: stagger(180, { start: 120 }),
                   ease: EASE_EDITORIAL,
                 });
+              }
+
+              const cards =
+                sec.id === 'delegate-journey'
+                  ? []
+                  : Array.from(
+                      sec.querySelectorAll<HTMLElement>('article, .committee-row'),
+                    );
+              if (cards.length > 0) {
+                animate(cards, {
+                  translateY: [16, 0],
+                  scale: [0.99, 1],
+                  opacity: [0.45, 1],
+                  duration: 700,
+                  delay: stagger(110),
+                  ease: EASE_EDITORIAL,
+                });
+              }
+
+              const images =
+                sec.querySelectorAll<HTMLImageElement>('[data-scroll-image]');
+              if (images.length > 0) {
+                animate(images, {
+                  scale: [1.08, 1],
+                  opacity: [0.55, 1],
+                  duration: 760,
+                  ease: EASE_EDITORIAL,
+                });
+              }
+
+              const journeyLine =
+                sec.querySelector<HTMLElement>('.journey-progress-line');
+              if (journeyLine) {
+                if (window.matchMedia('(max-width: 767px)').matches) {
+                  animate(journeyLine, {
+                    scaleY: [0, 1],
+                    duration: 900,
+                    ease: EASE_EDITORIAL,
+                  });
+                } else {
+                  animate(journeyLine, {
+                    scaleX: [0, 1],
+                    duration: 900,
+                    ease: EASE_EDITORIAL,
+                  });
+                }
               }
             });
 
@@ -193,10 +263,31 @@ export function HomePage() {
     floatWrapRef.current.style.transform = `translate3d(${event.clientX + 20}px,${event.clientY - 56}px,0)`;
   };
 
+  const handleJourneyCardMouseMove = (
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
+    if (!isFinePointer || prefersReducedMotion()) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const angle =
+      (Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180) /
+        Math.PI +
+      90;
+    event.currentTarget.style.setProperty(
+      '--journey-pointer-angle',
+      `${angle}deg`,
+    );
+  };
+
+  const resetJourneyCardPointer = (event: React.MouseEvent<HTMLElement>) => {
+    event.currentTarget.style.setProperty('--journey-pointer-angle', '0deg');
+  };
+
   const heroTitleWords = SEED_SITE_SETTINGS.tagline.split(/\s+/);
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="relative">
       {/* Cinematic Photography-First Hero */}
       <section
         ref={heroRef}
@@ -208,10 +299,15 @@ export function HomePage() {
             ref={heroBgRef}
             src={BRAND_ASSETS.heroHallUrl}
             alt="Delegates seated in the SRMMUN diplomatic assembly hall"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none';
+            }}
             className="hero-bg-img h-full w-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-midnight-navy/80" />
         </div>
+
+        <DiplomaticScene rootRef={rootRef} />
 
         <div className="relative z-10 mx-auto grid max-w-[1360px] grid-cols-12 items-end gap-gutter-xl px-gutter-md py-section lg:px-gutter-lg lg:py-section-lg">
           <div className="col-span-12 flex flex-col gap-gutter-md lg:col-span-8 lg:gap-gutter-lg">
@@ -316,9 +412,9 @@ export function HomePage() {
       {/* 01 / About SRMMUN */}
       <section
         id="about"
-        className="border-b border-border-hairline py-gutter-xl lg:py-section-lg"
+        className="scroll-slide border-b border-border-hairline bg-warm-ivory py-gutter-xl lg:py-section-lg"
       >
-        <div className="mx-auto grid max-w-[1360px] grid-cols-12 items-center gap-gutter-xl px-gutter-md lg:px-gutter-lg">
+        <div className="home-motion-content mx-auto grid max-w-[1360px] grid-cols-12 items-center gap-gutter-xl px-gutter-md lg:px-gutter-lg">
           <div className="col-span-12 flex flex-col gap-gutter-md lg:col-span-5">
             <div className="flex items-center gap-gutter-md">
               <span className="font-display text-headline-lg text-navy-70">01</span>
@@ -327,8 +423,16 @@ export function HomePage() {
                 About SRMMUN
               </span>
             </div>
-            <h2 className="font-headline text-display-md text-balance text-midnight-navy">
-              A Forum Built for Deliberate Statesmanship.
+            <h2
+              aria-label={aboutHeadline}
+              className="home-word-heading font-headline text-display-md text-balance text-midnight-navy"
+            >
+              {aboutHeadline.split(' ').map((word, index, words) => (
+                <span key={`${word}-${index}`} className="inline-block" aria-hidden="true">
+                  {word}
+                  {index < words.length - 1 ? '\u00a0' : ''}
+                </span>
+              ))}
             </h2>
             <p className="max-w-prose font-body text-body-md text-pretty text-light-on-surface">
               [Editorial Overview Placeholder] Hosted under the aegis of SRMIST
@@ -360,6 +464,7 @@ export function HomePage() {
                 src={BRAND_ASSETS.aboutDossierUrl}
                 alt="Diplomatic gavel, conference dossier, and fountain pen on committee desk"
                 loading="lazy"
+                data-scroll-image
                 className="h-60 w-full rounded-none object-cover lg:h-[440px]"
               />
               <figcaption className="flex items-center justify-between pt-gutter-sm text-slate-accessible">
@@ -376,9 +481,9 @@ export function HomePage() {
       {/* 02 / Conference Overview & Highlights */}
       <section
         id="overview"
-        className="border-b border-border-hairline bg-ice-blue/40 py-section"
+        className="scroll-slide border-b border-border-hairline bg-ice-blue/40 py-section"
       >
-        <div className="mx-auto max-w-[1360px] px-gutter-md lg:px-gutter-lg">
+        <div className="home-motion-content mx-auto max-w-[1360px] px-gutter-md lg:px-gutter-lg">
           <div className="mb-gutter-xl grid grid-cols-12 items-end gap-gutter-lg">
             <div className="col-span-12 flex items-center gap-gutter-md lg:col-span-6">
               <span className="font-display text-headline-lg text-navy-70">02</span>
@@ -399,7 +504,7 @@ export function HomePage() {
             {SEED_CONFERENCE_PILLARS.map((pillar) => (
               <article
                 key={pillar.eyebrow}
-                className="flex flex-col justify-between gap-gutter-lg rounded-sm border border-border-hairline bg-pure-white p-gutter-xl"
+                className="editorial-motion-card flex flex-col justify-between gap-gutter-lg rounded-sm border border-border-hairline bg-pure-white p-gutter-xl"
               >
                 <div className="flex flex-col gap-gutter-sm">
                   <span className="font-label text-label-md uppercase text-navy-70">
@@ -429,9 +534,9 @@ export function HomePage() {
       {/* 03 / Committee Explorer (Signature Interactive Section) */}
       <section
         id="committees"
-        className="border-b border-antique-gold/40 bg-midnight-navy py-gutter-xl text-pure-white lg:py-section-lg"
+        className="scroll-slide border-b border-antique-gold/40 bg-midnight-navy py-gutter-xl text-pure-white lg:py-section-lg"
       >
-        <div className="mx-auto max-w-[1360px] px-gutter-md lg:px-gutter-lg">
+        <div className="home-motion-content mx-auto max-w-[1360px] px-gutter-md lg:px-gutter-lg">
           <div className="flex flex-wrap items-end justify-between gap-gutter-lg border-b border-antique-gold/30 pb-gutter-xl">
             <div className="flex flex-col gap-gutter-sm">
               <div className="flex items-center gap-gutter-md">
@@ -472,8 +577,8 @@ export function HomePage() {
                       setHoverPreviewSrc(committee.bannerImageUrl);
                     }}
                     onClick={() => setSelectedCommitteeId(committee.id)}
-                    className={`committee-row group flex w-full items-center justify-between gap-gutter-md px-gutter-md py-gutter-lg text-left transition-colors ${
-                      isActive ? 'bg-navy-80' : 'hover:bg-navy-80'
+                    className={`committee-row group relative flex w-full items-center justify-between gap-gutter-md px-gutter-md py-gutter-lg text-left transition-colors ${
+                      isActive ? 'is-active bg-navy-80' : 'hover:bg-navy-80'
                     }`}
                   >
                     <div className="flex items-baseline gap-gutter-md lg:gap-gutter-lg">
@@ -559,13 +664,13 @@ export function HomePage() {
         </div>
       ) : null}
 
-      {/* 04 & 05 / Why Participate & Delegate Journey */}
+      {/* 04 / Why Participate */}
       <section
         id="journey"
-        className="border-b border-border-hairline py-gutter-xl lg:py-section-lg"
+        className="scroll-slide border-b border-border-hairline bg-warm-ivory py-gutter-xl lg:py-section-lg"
       >
-        <div className="mx-auto grid max-w-[1360px] grid-cols-12 gap-gutter-xl px-gutter-md lg:px-gutter-lg">
-          <div className="col-span-12 flex flex-col gap-gutter-md lg:col-span-5">
+        <div className="home-motion-content mx-auto max-w-[1360px] px-gutter-md lg:px-gutter-lg">
+          <div className="flex flex-col gap-gutter-md">
             <div className="flex items-center gap-gutter-md">
               <span className="font-display text-headline-lg text-navy-70">04</span>
               <span className="h-px w-12 bg-antique-gold" aria-hidden="true" />
@@ -611,8 +716,15 @@ export function HomePage() {
               </li>
             </ul>
           </div>
+        </div>
+      </section>
 
-          <div className="col-span-12 flex flex-col gap-gutter-lg lg:col-span-7">
+      {/* 05 / Delegate Journey */}
+      <section
+        id="delegate-journey"
+        className="scroll-slide border-b border-border-hairline bg-pure-white py-gutter-xl lg:py-section-lg"
+      >
+        <div className="home-motion-content mx-auto flex max-w-[1360px] flex-col gap-gutter-lg px-gutter-md lg:px-gutter-lg">
             <div className="flex items-center gap-gutter-md">
               <span className="font-display text-headline-lg text-navy-70">05</span>
               <span className="h-px w-12 bg-antique-gold" aria-hidden="true" />
@@ -620,13 +732,22 @@ export function HomePage() {
                 Delegate Journey
               </span>
             </div>
-            <div className="grid grid-cols-1 items-stretch gap-gutter-lg md:grid-cols-2">
+            <div className="journey-step-list grid grid-cols-1 items-stretch gap-gutter-lg md:grid-cols-2 xl:grid-cols-5">
+              <div className="journey-progress-line" aria-hidden="true" />
               {SEED_JOURNEY_STEPS.map((item) => (
                 <article
                   key={item.step}
-                  className="flex flex-col gap-gutter-sm rounded-sm border border-border-hairline bg-pure-white p-gutter-lg"
+                  className="journey-burning-card editorial-motion-card flex flex-col gap-gutter-sm rounded-sm border border-border-hairline bg-pure-white p-gutter-lg"
+                  tabIndex={0}
+                  onMouseMove={handleJourneyCardMouseMove}
+                  onMouseLeave={resetJourneyCardPointer}
                 >
-                  <span className="font-label text-label-md uppercase text-navy-70">
+                  <span className="journey-burning-embers" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className="journey-step-marker font-label text-label-md uppercase text-navy-70">
                     {item.step}
                   </span>
                   <h3 className="font-headline text-headline-md text-midnight-navy">
@@ -638,16 +759,15 @@ export function HomePage() {
                 </article>
               ))}
             </div>
-          </div>
         </div>
       </section>
 
       {/* 06 / Schedule Preview */}
       <section
         id="schedule"
-        className="border-b border-border-hairline bg-pure-white py-section"
+        className="scroll-slide border-b border-border-hairline bg-pure-white py-section"
       >
-        <div className="mx-auto max-w-[1360px] px-gutter-md lg:px-gutter-lg">
+        <div className="home-motion-content mx-auto max-w-[1360px] px-gutter-md lg:px-gutter-lg">
           <div className="mb-gutter-xl flex flex-wrap items-end justify-between gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
               <div className="flex items-center gap-gutter-md">
@@ -712,15 +832,17 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 07 & 08 / Secretariat & Sponsors */}
+      <ParticipantPassPreview />
+
+      {/* 08 & 09 / Secretariat & Sponsors */}
       <section
         id="secretariat"
-        className="border-b border-border-hairline py-gutter-xl lg:py-section-lg"
+        className="scroll-slide border-b border-border-hairline bg-warm-ivory py-gutter-xl lg:py-section-lg"
       >
-        <div className="mx-auto grid max-w-[1360px] grid-cols-12 gap-gutter-xl px-gutter-md lg:px-gutter-lg">
+        <div className="home-motion-content mx-auto grid max-w-[1360px] grid-cols-12 gap-gutter-xl px-gutter-md lg:px-gutter-lg">
           <div className="col-span-12 flex flex-col gap-gutter-lg lg:col-span-6">
             <div className="flex items-center gap-gutter-md">
-              <span className="font-display text-headline-lg text-navy-70">07</span>
+              <span className="font-display text-headline-lg text-navy-70">08</span>
               <span className="h-px w-12 bg-antique-gold" aria-hidden="true" />
               <span className="font-label text-label-md uppercase text-navy-70">
                 Secretariat &amp; Organising Team
@@ -730,7 +852,7 @@ export function HomePage() {
               {SEED_SECRETARIAT.map((member) => (
                 <article
                   key={member.id}
-                  className="rounded-sm border border-border-hairline bg-pure-white p-gutter-lg"
+                  className="editorial-motion-card rounded-sm border border-border-hairline bg-pure-white p-gutter-lg"
                 >
                   <p className="font-label text-label-md uppercase text-navy-70">
                     {member.role}
@@ -748,7 +870,7 @@ export function HomePage() {
 
           <div id="sponsors" className="col-span-12 flex flex-col gap-gutter-lg lg:col-span-6">
             <div className="flex items-center gap-gutter-md">
-              <span className="font-display text-headline-lg text-navy-70">08</span>
+              <span className="font-display text-headline-lg text-navy-70">09</span>
               <span className="h-px w-12 bg-antique-gold" aria-hidden="true" />
               <span className="font-label text-label-md uppercase text-navy-70">
                 Sponsors &amp; Institutional Partners
@@ -785,11 +907,11 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 09 / Registration CTA */}
-      <section id="register-cta" className="bg-midnight-navy py-section-lg text-pure-white">
-        <div className="mx-auto flex max-w-[1360px] flex-col items-center gap-gutter-lg px-gutter-md text-center lg:px-gutter-lg">
+      {/* 10 / Registration CTA */}
+      <section id="register-cta" className="scroll-slide bg-midnight-navy py-section-lg text-pure-white">
+        <div className="home-motion-content mx-auto flex max-w-[1360px] flex-col items-center gap-gutter-lg px-gutter-md text-center lg:px-gutter-lg">
           <span className="font-label text-label-md uppercase text-antique-gold">
-            09 / Delegate Applications
+            10 / Delegate Applications
           </span>
           <h2 className="max-w-3xl font-headline text-display-md text-balance text-pure-white">
             Reserve Your Seat in the Assembly.

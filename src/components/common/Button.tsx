@@ -44,7 +44,7 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       data-component-type="button"
-      className={`inline-flex items-center justify-center gap-gutter-sm rounded-sm transition-colors duration-180 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-gutter-sm rounded-sm transition-colors duration-180 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {isLoading ? (

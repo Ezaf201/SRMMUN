@@ -164,27 +164,33 @@ export const SEED_CONFERENCE_PILLARS = [
 export const SEED_JOURNEY_STEPS = [
   {
     step: 'Step 01',
-    title: 'Institution & Council',
+    title: 'Explore Committees',
     description:
-      'Select SRM or Non-SRM delegate track and enter verified academic credentials.',
+      'Compare committee mandates, agendas, and delegate details before choosing your council.',
   },
   {
     step: 'Step 02',
-    title: 'Email OTP Gate',
+    title: 'Register as a Delegate',
     description:
-      'Verify your 6-digit email passcode before proceeding to fee settlement.',
+      'Choose your SRM or Non-SRM track and submit your delegate information.',
   },
   {
     step: 'Step 03',
-    title: 'Razorpay Settlement',
+    title: 'Verify Your Email',
     description:
-      'Complete delegate fee payment in INR via server-verified Razorpay checkout.',
+      'Confirm your email address with the one-time verification code.',
   },
   {
     step: 'Step 04',
-    title: 'QR Entry Pass',
+    title: 'Complete Your Registration',
     description:
-      'Access your confirmation, schedule, and opaque QR pass in the Delegate Dashboard.',
+      'Complete fee settlement to confirm your place at the conference.',
+  },
+  {
+    step: 'Step 05',
+    title: 'Take Your Place at the Table',
+    description:
+      'Return to your dashboard for your confirmed schedule and delegate pass.',
   },
 ] as const;
 
