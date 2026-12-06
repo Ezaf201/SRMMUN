@@ -1,5 +1,4 @@
 import { useEffect, type ReactNode } from 'react';
-import { X } from 'lucide-react';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -25,27 +24,34 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-midnight-navy/80 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-sm border border-antique-gold/60 bg-pure-white p-6"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 id="modal-title" className="font-display text-lg font-semibold text-ink">
+        <div className="mb-4 flex items-center justify-between gap-4 border-b border-border-hairline pb-3">
+          <h2
+            id="modal-title"
+            className="font-headline text-headline-md text-midnight-navy"
+          >
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-elevated hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-navy-70 transition-colors hover:bg-ice-blue hover:text-midnight-navy"
           >
-            <X className="h-5 w-5" />
+            <span className="material-symbols-outlined" aria-hidden="true">
+              close
+            </span>
           </button>
         </div>
-        <div className="text-sm text-ink-muted">{children}</div>
+        <div className="font-body text-body-md text-light-on-surface-variant">
+          {children}
+        </div>
       </div>
     </div>
   );

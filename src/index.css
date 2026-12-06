@@ -1,29 +1,73 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Core Brand & Editorial Palette */
+  --color-midnight-navy: #071D33;
+  --color-antique-gold: #C5A052;
+  --color-warm-ivory: #F7F5EF;
+  --color-ice-blue: #DCEBF1;
+  --color-deep-charcoal: #202A35;
+  --color-slate-grey: #737C86;
+  --color-pure-white: #FFFFFF;
+  --color-navy-80: #1E3248;
+  --color-navy-70: #354860;
+  --color-gold-tint: #FFEFD5;
+  --color-slate-accessible: #565F69;
+  --color-border-hairline: #D6D2C8;
 
-  --color-canvas: #0b0b0f;
-  --color-surface: #14141b;
-  --color-surface-elevated: #1c1c26;
-  --color-border: #2a2a38;
-  --color-ink: #f5f5f7;
-  --color-ink-muted: #a1a1b5;
-  --color-accent: #ff5e36;
-  --color-accent-hover: #ff7754;
-  --color-accent-soft: rgba(255, 94, 54, 0.14);
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  /* Status Colors */
+  --color-success: #1B5E3A;
+  --color-on-success: #FFFFFF;
+  --color-warning: #8A5A00;
+  --color-on-warning: #FFFFFF;
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+
+  /* Semantic Light Tokens */
+  --color-light-primary: #071D33;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-secondary: #C5A052;
+  --color-light-on-secondary: #071D33;
+  --color-light-tertiary: #DCEBF1;
+  --color-light-on-tertiary: #071D33;
+  --color-light-surface: #F7F5EF;
+  --color-light-on-surface: #202A35;
+  --color-light-surface-variant: #DCEBF1;
+  --color-light-on-surface-variant: #354860;
+  --color-light-surface-card: #FFFFFF;
+  --color-light-on-surface-card: #202A35;
+  --color-light-outline: #C5A052;
+  --color-light-outline-variant: #D6D2C8;
+
+  /* Typography Families */
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-headline: "Cormorant Garamond", Georgia, serif;
+  --font-title: "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-label: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Spacing Rhythm */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 64px;
+  --spacing-section-lg: 96px;
+  --spacing-page-margin: 24px;
+
+  /* Sharp Architectural Shapes */
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
   }
@@ -31,19 +75,164 @@
   body {
     min-height: 100vh;
     margin: 0;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-antique-gold);
     outline-offset: 2px;
   }
+}
+
+/* Editorial Typography Scale (responsive desktop / mobile) */
+.text-display-lg {
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -0.5px;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .text-display-lg {
+    font-size: 64px;
+    line-height: 68px;
+    letter-spacing: -1.2px;
+    font-weight: 500;
+  }
+}
+
+.text-display-md {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.4px;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .text-display-md {
+    font-size: 48px;
+    line-height: 54px;
+    letter-spacing: -0.8px;
+    font-weight: 500;
+  }
+}
+
+.text-headline-lg {
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.2px;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .text-headline-lg {
+    font-size: 36px;
+    line-height: 42px;
+    letter-spacing: -0.4px;
+    font-weight: 600;
+  }
+}
+
+.text-headline-md {
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: -0.2px;
+  font-weight: 600;
+}
+@media (min-width: 1024px) {
+  .text-headline-md {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}
+
+.text-title-lg {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.1px;
+  font-weight: 500;
+}
+
+.text-title-md {
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0px;
+  font-weight: 500;
+}
+
+.text-body-lg {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+}
+
+.text-body-md {
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+.text-label-lg {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 1.2px;
+  font-weight: 500;
+}
+
+.text-label-md {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.8px;
+  font-weight: 500;
+}
+
+.text-label-sm {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.6px;
+  font-weight: 500;
+}
+
+/* Material Symbols helper */
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* Editorial nav link animated gold underline */
+.editorial-nav-link {
+  position: relative;
+  padding-bottom: 4px;
+}
+.editorial-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  background-color: #C5A052;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.editorial-nav-link:hover::after,
+.editorial-nav-link.is-active::after {
+  transform: scaleX(1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .editorial-nav-link::after {
+    transition: none;
   }
 
   *,

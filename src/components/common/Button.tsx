@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'navy' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -12,19 +12,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent text-white hover:bg-accent-hover border border-transparent shadow-sm',
+    'bg-antique-gold text-midnight-navy border border-antique-gold hover:bg-gold-tint',
   secondary:
-    'bg-surface-elevated text-ink border border-border hover:border-ink-muted/50',
+    'bg-transparent text-pure-white border border-antique-gold hover:bg-navy-80',
+  navy:
+    'bg-midnight-navy text-pure-white border border-midnight-navy hover:bg-navy-80',
   ghost:
-    'bg-transparent text-ink-muted hover:text-ink hover:bg-surface-elevated border border-transparent',
+    'bg-transparent text-navy-70 hover:text-midnight-navy hover:bg-ice-blue/50 border border-transparent',
   danger:
-    'bg-danger text-white hover:opacity-90 border border-transparent',
+    'bg-error text-on-error hover:opacity-90 border border-transparent',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3.5 py-1.5 text-sm',
-  md: 'min-h-11 px-5 py-2.5 text-sm',
-  lg: 'min-h-12 px-6 py-3 text-base',
+  sm: 'min-h-9 px-3.5 py-1.5 text-label-md uppercase font-label',
+  md: 'min-h-11 px-5 py-2.5 text-label-md uppercase font-label',
+  lg: 'min-h-12 px-7 py-3.5 text-label-lg uppercase font-label',
 };
 
 export function Button({
@@ -41,7 +43,8 @@ export function Button({
     <button
       type={type}
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      data-component-type="button"
+      className={`inline-flex items-center justify-center gap-gutter-sm rounded-sm transition-colors duration-180 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {isLoading ? (

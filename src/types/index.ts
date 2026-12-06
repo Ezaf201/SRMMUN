@@ -21,32 +21,86 @@ export type PaymentStatus =
   | 'FAILED'
   | 'REFUNDED';
 
+export type CommitteeCategory = 'UN' | 'CRISIS' | 'NATIONAL';
+
 export interface SiteSettings {
   id: string;
   festName: string;
-  editionYear: string;
+  editionLabel: string;
   tagline: string;
+  datesLabel: string;
   eventDateIso: string;
   venue: string;
+  hostInstitution: string;
+  campusAddress: string;
   registrationOpen: boolean;
   contactEmail: string;
-  contactPhone?: string;
+  contactPhone: string;
   socialLinks: Record<string, string>;
 }
 
-export interface EventSummary {
+export interface CommitteeItem {
   id: string;
   title: string;
   slug: string;
   shortDescription: string;
-  category: string;
-  bannerImageUrl?: string;
-  feePaise: number;
+  category: CommitteeCategory;
+  categoryLabel: string;
+  delegationFormat: string;
+  agenda: string;
+  rulesOfProcedure: string;
+  executiveBoard: string;
+  backgroundGuideLabel: string;
+  bannerImageUrl: string;
+  feePaise: number | null;
   capacity: number;
-  remainingSpots?: number;
+  remainingSpots: number;
   registrationOpen: boolean;
   isFeatured: boolean;
   displayOrder: number;
+}
+
+export interface ScheduleSession {
+  id: string;
+  dayNumber: 1 | 2;
+  timeRange: string;
+  title: string;
+  venue: string;
+  description: string;
+  isFeatured?: boolean;
+  isDayEnd?: boolean;
+}
+
+export interface SecretariatMember {
+  id: string;
+  role: string;
+  name: string;
+  affiliation: string;
+  responsibilities: string;
+}
+
+export interface SponsorItem {
+  id: string;
+  name: string;
+  tier: 'TITLE' | 'ASSOCIATE';
+  tierLabel: string;
+  websiteUrl?: string;
+  logoUrl?: string;
+  statusLabel?: string;
+  description?: string;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface AnnouncementItem {
+  id: string;
+  title: string;
+  content: string;
+  publishedAt: string;
 }
 
 export interface ParticipantRegistrationView {

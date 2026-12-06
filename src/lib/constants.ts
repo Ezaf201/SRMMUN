@@ -17,9 +17,9 @@ export const COLLEGE_ID_UPLOAD_POLICY = {
 export const PUBLIC_ROUTES = [
   { label: 'Home', path: '/' },
   { label: 'About', path: '/about' },
-  { label: 'Events', path: '/events' },
+  { label: 'Committees', path: '/events' },
   { label: 'Schedule', path: '/schedule' },
+  { label: 'Secretariat', path: '/about#secretariat-grid' },
   { label: 'Sponsors', path: '/sponsors' },
-  { label: 'FAQ', path: '/faq' },
   { label: 'Contact', path: '/contact' },
 ] as const;
