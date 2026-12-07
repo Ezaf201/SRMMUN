@@ -1,6 +1,8 @@
 -- Row-level security and role access for the client-facing Supabase API.
 -- All registration/payment mutations remain Edge Function / trusted-server
 -- operations. Do not grant direct INSERT/UPDATE policies to browser clients.
+-- Public reads and staff reads are separate: visitors see published content,
+-- while signed-in staff may also see drafts they are authorized to manage.
 
 alter table public.profiles enable row level security;
 alter table public.events enable row level security;
@@ -21,7 +23,8 @@ alter table public.webhook_events enable row level security;
 
 -- Helper predicates are SECURITY DEFINER to avoid recursive RLS when checking
 -- a staffer's role in profiles. Fixed search_path + restricted execution are
--- essential for safe SECURITY DEFINER functions.
+-- essential for safe SECURITY DEFINER functions. A later migration moves these
+-- helpers into the non-exposed private schema while preserving policy references.
 create or replace function public.has_staff_role(allowed public.staff_role[])
 returns boolean
 language sql
@@ -49,7 +52,8 @@ $$;
 revoke all on function public.is_staff() from public, anon;
 grant execute on function public.is_staff() to authenticated;
 
--- Public content read grants. RLS filters to published/active records.
+-- Grants make these tables reachable through Supabase's Data API; the policies
+-- below still decide which rows each role can see.
 grant select on public.events, public.event_schedule, public.sponsors,
   public.sponsor_placements, public.advertisements, public.announcements,
   public.site_settings to anon, authenticated;
@@ -162,7 +166,12 @@ left join lateral (
 left join public.participant_passes pass on pass.registration_id = r.id;
 grant select on public.participant_dashboard to authenticated;
 
-grant select on public.registrations to authenticated;
+-- Grant participants only the registration columns their dashboard needs.
+-- The direct SELECT surface deliberately omits phone, SRM number, private
+-- College ID path, and internal participant identity linkage.
+grant select (id, registration_code, event_id, full_name, email, institution_type,
+  institution_name, email_verified_at, amount_paise, status, created_at)
+  on public.registrations to authenticated;
 create policy registrations_owner_read on public.registrations
   for select to authenticated using (participant_user_id = (select auth.uid()));
 create policy registrations_staff_read on public.registrations
@@ -172,7 +181,10 @@ create policy registrations_admin_write on public.registrations
   using (public.has_staff_role(array['SUPER_ADMIN','ADMIN','REGISTRATION_TEAM']::public.staff_role[]))
   with check (public.has_staff_role(array['SUPER_ADMIN','ADMIN','REGISTRATION_TEAM']::public.staff_role[]));
 
-grant select on public.payments to authenticated;
+-- The dashboard view needs only these participant-safe payment fields. Finance
+-- tooling uses a separately authorized server path for processor internals.
+grant select (registration_id, status, amount_paise, currency, created_at)
+  on public.payments to authenticated;
 create policy payments_staff_read on public.payments
   for select to authenticated using (public.has_staff_role(array['SUPER_ADMIN','ADMIN','REGISTRATION_TEAM','FINANCE_TEAM']::public.staff_role[]));
 create policy payments_finance_write on public.payments
@@ -180,7 +192,8 @@ create policy payments_finance_write on public.payments
   using (public.has_staff_role(array['SUPER_ADMIN','FINANCE_TEAM']::public.staff_role[]))
   with check (public.has_staff_role(array['SUPER_ADMIN','FINANCE_TEAM']::public.staff_role[]));
 
-grant select on public.participant_passes to authenticated;
+grant select (registration_id, qr_token, checked_in, checked_in_at)
+  on public.participant_passes to authenticated;
 create policy passes_staff_read on public.participant_passes
   for select to authenticated using (public.has_staff_role(array['SUPER_ADMIN','ADMIN','REGISTRATION_TEAM']::public.staff_role[]));
 
@@ -202,10 +215,11 @@ create policy audit_logs_super_admin_read on public.audit_logs
 -- OTPs, registration_config, and webhook_events have no browser grants/policies;
 -- Edge Functions using server credentials perform all related operations.
 
--- Storage policy setup. Create these buckets in Supabase Storage before use:
+-- Storage buckets are created by later migrations. Private ID access stays
+-- closed until a trusted, role-checked signed-URL function is in place.
+-- Revokes remove grants owned by this migration role; Storage's managed table
+-- owner may retain its own grants, so later policies explicitly block browser writes.
+-- Expected buckets:
 --   fest-public (public bucket): approved banners/logos/ads only.
 --   college-ids (private bucket): participant identity documents.
--- No anonymous access is granted to college-ids. Authorized staff access is
--- via signed URLs issued by a role-checking Edge Function that writes an audit log.
--- Keep raw bucket access closed to authenticated clients as well.
 revoke all on storage.objects from anon, authenticated;

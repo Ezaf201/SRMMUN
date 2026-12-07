@@ -2,7 +2,7 @@
 
 Official web platform for the College Cultural Fest—combining a responsive public website, dynamic **SRM / Non-SRM** registration with **Email OTP verification**, **Razorpay** payments, a **Participant Dashboard**, opaque **QR entry passes**, and a role-based **Admin Dashboard**.
 
-> **Current Status:** **Milestone 1 (Foundation & Project Scaffolding)** complete. Next up: **Milestone 2 (Public & Participant UI + Anime.js Motion System)**.
+> **Current Status:** **Milestone 3 (Backend Foundation: Supabase schema, Auth, Storage & RLS)** complete. Next up: **Milestone 4 (Passwordless Registration, SRM/Non-SRM Branching & Email OTP)**.
 
 ---
 

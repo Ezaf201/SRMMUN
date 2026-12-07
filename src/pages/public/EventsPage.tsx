@@ -10,10 +10,12 @@ import {
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { formatPaiseToINR } from '@/lib/format';
 import { SEED_COMMITTEES } from '@/services/seedData';
+import { getPublishedEvents } from '@/services/public-data';
 import type { CommitteeCategory } from '@/types';
 
 type FilterValue = 'ALL' | CommitteeCategory;
 
+// Shows published database events when present, otherwise keeps the design samples visible.
 export function EventsPage() {
   useDocumentTitle('Committees & Mandates');
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -23,18 +25,37 @@ export function EventsPage() {
   const [filter, setFilter] = useState<FilterValue>('ALL');
   const [selectedId, setSelectedId] = useState(SEED_COMMITTEES[0].id);
   const [hoverPreviewSrc, setHoverPreviewSrc] = useState<string | null>(null);
+  const [committees, setCommittees] = useState(SEED_COMMITTEES);
 
   useHeroEntrance(rootRef, '.hero-stagger');
 
+  useEffect(() => {
+    // Retain the sample list on an empty database or network error so the page remains usable.
+    let active = true;
+    void getPublishedEvents()
+      .then((rows) => {
+        if (active && rows.length > 0) {
+          setCommittees(rows);
+          setSelectedId(rows[0].id);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to load committees from Supabase; using sample content.', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const filteredCommittees =
     filter === 'ALL'
-      ? SEED_COMMITTEES
-      : SEED_COMMITTEES.filter((c) => c.category === filter);
+      ? committees
+      : committees.filter((c) => c.category === filter);
 
   const selectedCommittee =
     filteredCommittees.find((c) => c.id === selectedId) ??
     filteredCommittees[0] ??
-    SEED_COMMITTEES[0];
+    committees[0];
 
   useEffect(() => {
     if (prefersReducedMotion() || !rootRef.current) return;
@@ -66,10 +87,10 @@ export function EventsPage() {
   }, [selectedCommittee.id]);
 
   const counts = {
-    ALL: SEED_COMMITTEES.length,
-    UN: SEED_COMMITTEES.filter((c) => c.category === 'UN').length,
-    CRISIS: SEED_COMMITTEES.filter((c) => c.category === 'CRISIS').length,
-    NATIONAL: SEED_COMMITTEES.filter((c) => c.category === 'NATIONAL').length,
+    ALL: committees.length,
+    UN: committees.filter((c) => c.category === 'UN').length,
+    CRISIS: committees.filter((c) => c.category === 'CRISIS').length,
+    NATIONAL: committees.filter((c) => c.category === 'NATIONAL').length,
   };
 
   const filterTabs: Array<{ value: FilterValue; label: string }> = [
