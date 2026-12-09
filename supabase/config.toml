@@ -23,3 +23,12 @@ verify_jwt = false
 
 [functions.create-registration]
 verify_jwt = false
+
+[functions.get-registration-config]
+verify_jwt = false
+
+[functions.upload-college-id]
+verify_jwt = false
+
+[functions.submit-contact-enquiry]
+verify_jwt = false

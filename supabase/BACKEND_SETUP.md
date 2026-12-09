@@ -20,20 +20,26 @@ Use Supabase CLI after installing it and linking the project, or paste the migra
 4. `migrations/20261207091716_storage_write_lockdown.sql`
 5. `migrations/20261207092011_storage_write_policies.sql`
 6. `migrations/20261207092114_move_staff_helpers_private.sql`
+7. `migrations/20261207103119_milestone4_registration.sql`
+8. `migrations/20261207103739_milestone4_college_id_pdf.sql`
+9. `migrations/20261207111756_contact_enquiry_rate_limits.sql`
+10. `migrations/20261207113100_registration_name_only_fee_tbd.sql`
+11. `migrations/20261209123000_fix_registration_id_ambiguity.sql`
 
-This creates `fest-public` (public images and PDFs, up to 10 MB) and `college-ids` (private images, up to 5 MB). Browser clients can read public assets but cannot upload, edit, or delete objects. Private identity files remain inaccessible until role-checked signed-URL Edge Functions are implemented.
+This creates `fest-public` (public images and PDFs, up to 10 MB) and `college-ids` (private images, up to 5 MB). Browser clients can read public assets but cannot upload, edit, or delete objects. Per the organizer's updated rule, non-SRM registration now asks for the college name only and does not require a College ID upload; the private bucket is retained for possible later staff workflows.
 
 ## Edge Function secrets
 
 Set the following with Supabase Function secrets; do not commit them:
 
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
 - `RESEND_API_KEY`
 - `OTP_FROM_EMAIL`
 - `APP_ORIGIN`
+- `ENQUIRY_TO_EMAIL`
 
-Deploy `send-email-otp`, `verify-email-otp`, and `create-registration` after applying migrations. Configure Supabase Auth email OTP for participant dashboard sign-in separately. Razorpay order/verification/webhook functions are not implemented yet.
+Supabase automatically supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not add the service-role key to the frontend or source files. Set the three Resend-related values above to send OTPs and team enquiry notifications; `APP_ORIGIN` must match the website origin (for local development, `http://localhost:5173`).
+
+Deploy `get-registration-config`, `send-email-otp`, `verify-email-otp`, `create-registration`, and `submit-contact-enquiry` after the migration. Registration is open only for published events with `registration_open = true`; an undecided fee may remain `NULL`, but payment must stay disabled until a fee is set. Razorpay order/verification/webhook functions are not implemented yet.
 
 ## First staff account
 
@@ -48,6 +54,8 @@ where lower(email) = lower('you@example.com');
 
 Only accounts with a matching `profiles` row can sign in to `/admin`. Until staff provisioning is implemented, the project owner must create each staff user and profile manually. Do not add public profile sign-up.
 
-## Important current limitation
+## Participant credentials
 
-`create-registration` calls an atomic `create_pending_registration` Postgres RPC. That RPC is intentionally not included until organizers confirm duplicate-registration and pending-capacity reservation/expiry rules. The function will fail closed until the RPC is added. The OTP verification token is a short-lived bearer credential; keep it in memory during registration and do not store it in local storage. The current OTP sender/verification functions are scaffolding and need security review plus rate-limit hardening before public use.
+The browser exchanges the one-time token hash returned by `verify-email-otp` for a standard Supabase Auth session. A short-lived registration verification token then authorizes one database-created pending registration. Keep that token in memory only; never store it in local storage. Staff profiles are blocked from participant registration and login.
+
+The Milestone 4 migrations install atomic email/IP OTP throttling, five-attempt OTP verification, one active registration per event/email, a 15-minute unpaid seat hold, and contact-form rate limits. The database serializes registrations for each event to prevent two requests from overselling the last seat.

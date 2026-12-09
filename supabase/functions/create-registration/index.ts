@@ -9,76 +9,89 @@ Deno.serve(async (req) => {
   const options = preflight(req);
   if (options) return options;
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
   try {
     const body = await req.json();
     const email = String(body.email ?? '').trim().toLowerCase();
     const fullName = String(body.full_name ?? '').trim();
     const phone = String(body.phone ?? '').trim();
+    const department = String(body.department ?? '').trim();
+    const yearOfStudy = body.year_of_study == null ? null : Number(body.year_of_study);
+    const portfolioPreference = String(body.portfolio_preference ?? '').trim();
     const eventId = String(body.event_id ?? '');
     const institutionType = body.institution_type;
     const institutionName = String(body.institution_name ?? '').trim();
-    const collegeIdPath = body.college_id_path ? String(body.college_id_path) : null;
+    if (body.college_id_path) return json({ error: 'College ID uploads are not part of this registration.' }, 400);
     const srmNumber = body.srm_registration_number ? String(body.srm_registration_number).trim() : null;
-    const authHeader = req.headers.get('Authorization');
     const verificationToken = String(body.verification_token ?? '');
+    const authHeader = req.headers.get('Authorization');
     if (!authHeader || !verificationToken) return json({ error: 'Verified participant session and OTP token required.' }, 401);
-    const token = authHeader.replace(/^Bearer\s+/i, '');
-    const { data: userResult, error: userError } = await db.auth.getUser(token);
-    if (userError || !userResult.user || userResult.user.email?.toLowerCase() !== email) {
+
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, '');
+    const { data: auth, error: authError } = await db.auth.getUser(bearerToken);
+    if (authError || !auth.user || auth.user.email?.toLowerCase() !== email || !auth.user.email_confirmed_at) {
       return json({ error: 'Sign in with the verified email before registering.' }, 401);
     }
-    const { data: otp, error: otpError } = await db.from('email_otps')
-      .select('id,verification_token_hash').eq('email', email).not('verified_at', 'is', null)
-      .gt('verification_token_expires_at', new Date().toISOString())
-      .order('verified_at', { ascending: false }).limit(1).maybeSingle();
-    if (otpError) throw otpError;
-    if (!otp) return json({ error: 'OTP verification expired; verify your email again.' }, 401);
-    const tokenHash = await sha256(`${email}:${verificationToken}:${serviceKey}`);
-    if (tokenHash !== otp.verification_token_hash) return json({ error: 'Invalid OTP verification token.' }, 401);
-    if (!fullName || !phone || !institutionName || !eventId || !['SRM', 'NON_SRM'].includes(institutionType)) {
-      return json({ error: 'Missing or invalid registration fields.' }, 400);
+    const { data: staff, error: staffError } = await db.from('profiles').select('id').eq('id', auth.user.id).maybeSingle();
+    if (staffError) throw staffError;
+    if (staff) return json({ error: 'Staff accounts cannot create participant registrations.' }, 403);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || fullName.length < 2 || phone.replace(/\D/g, '').length < 10
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)
+      || (yearOfStudy != null && (!Number.isInteger(yearOfStudy) || yearOfStudy < 1 || yearOfStudy > 10))
+      || portfolioPreference.length > 160 || !institutionName || !['SRM', 'NON_SRM'].includes(institutionType)) {
+      return json({ error: 'Check the required registration fields and try again.' }, 400);
     }
-    if (institutionType === 'SRM' && (!srmNumber || collegeIdPath)) return json({ error: 'SRM registration details are invalid.' }, 400);
-    if (institutionType === 'NON_SRM' && (!collegeIdPath || srmNumber)) return json({ error: 'Non-SRM College ID is required.' }, 400);
-    if (institutionType === 'NON_SRM') {
-      const { data: config } = await db.from('registration_config').select('college_id_max_bytes,college_id_allow_pdf').eq('id', true).single();
-      const { data: object, error: objectError } = await db.storage.from('college-ids').list('', { search: collegeIdPath!.split('/').pop(), limit: 2 });
-      if (objectError || !object?.length) return json({ error: 'College ID upload was not found.' }, 400);
-      const file = object[0];
-      if (config && file.metadata?.size > config.college_id_max_bytes) return json({ error: 'College ID file exceeds the allowed size.' }, 400);
-      const ext = collegeIdPath!.split('.').pop()?.toLowerCase();
-      if (!['jpg', 'jpeg', 'png', ...(config?.college_id_allow_pdf ? ['pdf'] : [])].includes(ext ?? '')) {
-        return json({ error: 'Unsupported College ID file type.' }, 400);
-      }
+    if (institutionType === 'SRM' && !srmNumber) return json({ error: 'SRM registration details are required.' }, 400);
+    if (institutionType === 'NON_SRM' && srmNumber) {
+      return json({ error: 'Non-SRM delegates should provide their college name only.' }, 400);
     }
 
-    const { data: event, error: eventError } = await db.from('events').select('id,fee_paise,capacity,registration_open,is_published')
-      .eq('id', eventId).single();
-    if (eventError || !event || !event.registration_open || !event.is_published) return json({ error: 'Event registration is closed.' }, 400);
-    const { data: config } = await db.from('registration_config').select('srm_registration_regex,srm_institutions')
+    const { data: config, error: configError } = await db.from('registration_config')
+      .select('srm_registration_regex,srm_institutions,non_srm_institution_mode,non_srm_institutions')
       .eq('id', true).single();
-    if (institutionType === 'SRM' && !config?.srm_registration_regex) {
-      return json({ error: 'SRM registration format has not been configured yet.' }, 409);
-    }
-    if (institutionType === 'SRM' && config?.srm_registration_regex && !new RegExp(config.srm_registration_regex).test(srmNumber!)) {
-      return json({ error: 'SRM registration number does not match configured format.' }, 400);
-    }
-    if (institutionType === 'SRM' && config?.srm_institutions?.length && !config.srm_institutions.includes(institutionName)) {
-      return json({ error: 'Select a configured SRM institution.' }, 400);
+    if (configError) throw configError;
+    if (institutionType === 'SRM') {
+      if (!config.srm_registration_regex) return json({ error: 'SRM registration rules have not been configured yet.' }, 409);
+      let rule: RegExp;
+      try { rule = new RegExp(config.srm_registration_regex); }
+      catch { return json({ error: 'SRM registration rules need organizer review.' }, 503); }
+      if (!rule.test(srmNumber!)) return json({ error: 'SRM registration number does not match the configured format.' }, 400);
+      if (config.srm_institutions.length && !config.srm_institutions.includes(institutionName)) {
+        return json({ error: 'Select an approved SRM campus.' }, 400);
+      }
+    } else if (config.non_srm_institution_mode === 'SEARCHABLE_LIST'
+      && !config.non_srm_institutions.includes(institutionName)) {
+      return json({ error: 'Select an approved institution.' }, 400);
     }
 
-    // Capacity and duplicate enforcement must be atomic in PostgreSQL. Keep this
-    // endpoint disabled until the registration RPC/policy is installed.
-    const { data: created, error: createError } = await db.rpc('create_pending_registration', {
-      p_event_id: eventId, p_email: email, p_full_name: fullName, p_phone: phone,
-      p_institution_type: institutionType, p_institution_name: institutionName,
-      p_srm_registration_number: srmNumber, p_college_id_path: collegeIdPath,
-      p_participant_user_id: userResult.user.id,
+    const tokenHash = await sha256(`${email}:${verificationToken}:${serviceKey}`);
+    const { data, error: createError } = await db.rpc('create_pending_registration', {
+      p_event_id: eventId,
+      p_email: email,
+      p_full_name: fullName,
+      p_phone: phone,
+      p_department: department,
+      p_year_of_study: yearOfStudy,
+      p_portfolio_preference: portfolioPreference,
+      p_institution_type: institutionType,
+      p_institution_name: institutionName,
+      p_srm_registration_number: srmNumber,
+      p_college_id_path: null,
+      p_participant_user_id: auth.user.id,
+      p_verification_token_hash: tokenHash,
     });
-    if (createError) throw createError;
-    return json({ registration: created });
+    if (createError) {
+      const message = createError.message ?? '';
+      if (message.includes('DUPLICATE_REGISTRATION')) return json({ error: 'This email already has an active registration for this event.' }, 409);
+      if (message.includes('EVENT_FULL')) return json({ error: 'This event has reached capacity.' }, 409);
+      if (message.includes('EVENT_CLOSED')) return json({ error: 'Registration for this event is closed.' }, 409);
+      if (message.includes('OTP_VERIFICATION_EXPIRED')) return json({ error: 'Email verification expired. Verify your email again.' }, 401);
+      throw createError;
+    }
+    return json({ registration: Array.isArray(data) ? data[0] : data });
   } catch (error) {
     console.error('create-registration failed', error);
-    return json({ error: 'Unable to create registration. Confirm backend migrations are applied.' }, 500);
+    return json({ error: 'Unable to create registration. Please retry or contact the organizers.' }, 500);
   }
 });

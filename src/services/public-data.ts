@@ -7,10 +7,11 @@ type EventRow = {
   title: string;
   slug: string;
   description: string;
+  eligibility: string | null;
   category: string;
   rules: string | null;
   banner_image_path: string | null;
-  fee_paise: number;
+  fee_paise: number | null;
   capacity: number | null;
   registration_open: boolean;
   is_featured: boolean;
@@ -22,7 +23,7 @@ export async function getPublishedEvents(): Promise<CommitteeItem[]> {
   const client = requireSupabase();
   const { data, error } = await client
     .from('events')
-    .select('id,title,slug,description,category,rules,banner_image_path,fee_paise,capacity,registration_open,is_featured,display_order')
+    .select('id,title,slug,description,eligibility,category,rules,banner_image_path,fee_paise,capacity,registration_open,is_featured,display_order')
     .eq('is_published', true)
     .order('display_order', { ascending: true });
   if (error) throw error;
@@ -31,19 +32,19 @@ export async function getPublishedEvents(): Promise<CommitteeItem[]> {
     id: row.id,
     title: row.title,
     slug: row.slug,
-    shortDescription: row.description,
+    shortDescription: row.description || row.eligibility || '',
     // The UI supports these three categories; unexpected database text falls back to UN.
-    category: (['UN', 'CRISIS', 'NATIONAL'].includes(row.category) ? row.category : 'UN') as CommitteeCategory,
+    category: (row.category === '' ? '' : (['UN', 'CRISIS', 'NATIONAL'].includes(row.category) ? row.category : 'UN')) as CommitteeCategory,
     categoryLabel: row.category,
     delegationFormat: '',
-    agenda: '',
+    agenda: row.description || row.eligibility || '',
     rulesOfProcedure: row.rules ?? '',
     executiveBoard: '',
     backgroundGuideLabel: '',
     bannerImageUrl: row.banner_image_path ?? '',
     feePaise: row.fee_paise,
-    capacity: row.capacity ?? 0,
-    remainingSpots: row.capacity ?? 0,
+    capacity: row.capacity,
+    remainingSpots: row.capacity,
     registrationOpen: row.registration_open,
     isFeatured: row.is_featured,
     displayOrder: row.display_order,

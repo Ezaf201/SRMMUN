@@ -114,7 +114,7 @@ export function EventsPage() {
   const feeDisplay =
     selectedCommittee.feePaise !== null
       ? formatPaiseToINR(selectedCommittee.feePaise)
-      : 'INR [Placeholder]';
+      : 'Fee to be announced';
 
   return (
     <div ref={rootRef}>
@@ -143,7 +143,7 @@ export function EventsPage() {
                 Individual Delegate Registrations Only
               </span>
               <span className="font-label text-label-sm text-ice-blue">
-                Server-enforced seat capacity per council
+                Registration status and seat limits enforced by the server
               </span>
             </div>
           </div>
@@ -210,15 +210,17 @@ export function EventsPage() {
                 >
                   <div className="flex items-start justify-between gap-gutter-md">
                     <div className="flex flex-col gap-1">
-                      <span className="font-label text-label-sm uppercase text-navy-70">
-                        {committee.categoryLabel} • {committee.delegationFormat}
-                      </span>
+                  {(committee.categoryLabel || committee.delegationFormat) ? (
+                    <span className="font-label text-label-sm uppercase text-navy-70">
+                      {[committee.categoryLabel, committee.delegationFormat].filter(Boolean).join(' • ')}
+                    </span>
+                  ) : null}
                       <h2 className="font-headline text-headline-md text-midnight-navy">
                         {committee.title}
                       </h2>
                     </div>
                     <span className="shrink-0 rounded-sm bg-ice-blue px-2.5 py-1 font-label text-label-md uppercase tabular-nums text-midnight-navy">
-                      {committee.remainingSpots} / {committee.capacity} Seats
+                      {committee.capacity == null ? 'No seat limit' : `${committee.capacity} seat capacity`}
                     </span>
                   </div>
 
@@ -231,7 +233,7 @@ export function EventsPage() {
                       Fee:{' '}
                       {committee.feePaise !== null
                         ? formatPaiseToINR(committee.feePaise)
-                        : 'INR [Placeholder]'}{' '}
+                        : 'Fee to be announced'}{' '}
                       • Rules: {committee.rulesOfProcedure}
                     </span>
                     <Link
@@ -260,9 +262,11 @@ export function EventsPage() {
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-midnight-navy/35" />
-              <span className="absolute bottom-4 left-4 border border-antique-gold/60 bg-midnight-navy/90 px-3 py-1 font-label text-label-sm uppercase text-antique-gold">
-                {selectedCommittee.categoryLabel} • Active Selection
-              </span>
+              {(selectedCommittee.categoryLabel) ? (
+                <span className="absolute bottom-4 left-4 border border-antique-gold/60 bg-midnight-navy/90 px-3 py-1 font-label text-label-sm uppercase text-antique-gold">
+                  {selectedCommittee.categoryLabel} • Active Selection
+                </span>
+              ) : null}
             </div>
 
             <div className="flex flex-col gap-gutter-md p-gutter-xl">
@@ -279,8 +283,7 @@ export function EventsPage() {
                     Available Seats
                   </span>
                   <span className="font-headline text-title-lg tabular-nums text-pure-white">
-                    {selectedCommittee.remainingSpots} / {selectedCommittee.capacity}{' '}
-                    Open
+                    {selectedCommittee.capacity == null ? 'No limit' : `${selectedCommittee.capacity} seats`}
                   </span>
                 </div>
                 <div>

@@ -1,14 +1,24 @@
 # Database decisions still needed
 
-These are intentionally unresolved in the project requirements. The schema keeps them configurable or leaves enforcement to a later trusted database function until organizers confirm the policy.
+These settings record organizer decisions and policies that still need confirmation.
 
-1. **SRM number format and campus list** — `registration_config` stores the regex and accepted institutions. The registration row constraint only enforces that the field is absent for non-SRM records; server-side validation must require and check it for SRM before registration/payment.
-2. **Non-SRM institution selection** — `registration_config.non_srm_institution_mode` supports free text or a maintained list.
-3. **Duplicate registration policy** — decide whether one email can register once per event or more than once. Add the corresponding normalized unique index only after confirmation.
-4. **Capacity policy** — decide whether pending checkouts reserve capacity and for how long. Enforce the decision in an atomic Postgres function/RPC; the `events.capacity` column alone does not prevent overselling.
+1. **SRM number format and campus list — configured** — SRM numbers must match two uppercase letters followed by thirteen digits; the approved campus is `SRM IST Delhi Ncr Campus`. The registration row constraint keeps SRM number and non-SRM details mutually exclusive, and the Edge Function validates this rule.
+2. **Non-SRM institution selection — configured** — free text; any institution may enter its college name.
+3. **Duplicate registration policy — resolved** — one active registration per event and normalized email. PostgreSQL enforces this with a unique partial index; expired/cancelled registrations do not block a new attempt.
+4. **Capacity policy — resolved** — a pending registration reserves one seat for 15 minutes. PostgreSQL serializes seat creation per event and excludes expired holds from capacity counts.
 5. **Check-in scope** — confirm per-fest vs per-event before defining any multi-event pass model.
 6. **Data retention and deletion** — define cleanup/retention for participant records, private IDs, OTPs, payments, webhook payload metadata, and audit records.
-7. **Storage setup** — create `fest-public` and `college-ids` buckets in Supabase Dashboard/CLI. The migration keeps browser access to storage objects revoked; implement public asset reads and short-lived, audited College ID previews through controlled Edge Functions.
+7. **Non-SRM eligibility — configured** — any institution may register by entering its college name as free text; a College ID upload is not required, per organizer direction. The private bucket remains available for possible later staff workflows.
+8. **Fee — undecided** — event and pending-registration fee columns allow `NULL` until organizers set the price. Payment checkout must reject or remain unavailable while the fee is `NULL`.
+
+## Milestone 4 delivery notes
+
+- OTP codes are randomly generated, stored only as salted hashes, expire after five minutes, allow five attempts, and are limited to one send per email every 60 seconds plus ten sends per hashed IP per 15 minutes.
+- Successful custom OTP verification establishes a normal Supabase Auth session. The service-role key and Resend key stay in Edge Function secrets and are never sent to the browser.
+- Pending registrations copy the configured event fee when available and receive a 15-minute reservation deadline. If the fee is `NULL`, it remains unpriced; payment checkout must stay unavailable until organizers set a fee.
+- Team email notifications for contact enquiries require `RESEND_API_KEY`, `OTP_FROM_EMAIL`, and `ENQUIRY_TO_EMAIL`. Enquiries are still stored if the notification settings are absent.
+- Contact submissions are throttled to 3 per email and 20 per source IP per 15 minutes, with keyed hashes retained only in a private, self-cleaning limiter table; a hidden honeypot filters simple bots.
+- The live project has the `SRMMUN` event published and open with no seat limit; its fee is intentionally `NULL` until organizers set the price.
 
 ## Important migration notes
 
