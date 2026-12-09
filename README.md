@@ -22,8 +22,29 @@ Official web platform for the College Cultural Fest—combining a responsive pub
 | **Frontend** | React 19, Vite 8, TypeScript, Tailwind CSS v4, React Router v7 |
 | **Animation** | Anime.js v5 (primary JS engine) + CSS/Tailwind transitions |
 | **Backend** | Supabase (PostgreSQL + RLS, Auth, Public & Private Storage, Edge Functions) |
-| **Payments** | Razorpay Standard Checkout + Webhooks |
+| **Payments** | Razorpay Standard Checkout + Webhooks *(planned for Milestone 5)* |
 | **Hosting** | Cloudflare Pages (`.pages.dev`) |
+
+## How the pieces fit together
+
+```mermaid
+flowchart LR
+  delegate["Delegate / visitor"] --> web["React + Vite website"]
+  staff["Staff member"] --> web
+  hosting["Cloudflare Pages"] -. serves .-> web
+
+  web -->|OTP, registration, contact| edge["Supabase Edge Functions"]
+  web -->|Public content and RLS-protected data| db[("Supabase PostgreSQL")]
+  web -->|Public images and documents| storage["Supabase Storage"]
+
+  edge -->|Verified participant session| auth["Supabase Auth"]
+  edge -->|Validate and save registrations| db
+  edge -->|Send OTP and enquiry emails| resend["Resend"]
+
+  razorpay["Razorpay"] -. "Payments are planned for Milestone 5" .-> edge
+```
+
+**Registration flow:** the website requests an email OTP, verifies it through Supabase, then creates a pending registration in PostgreSQL. The database checks the event rules and reserves a seat for 15 minutes. Payment remains inactive until organizers set the event fee.
 
 ---
 
@@ -96,9 +117,9 @@ cp .env.example .env.local
 ## Build Milestones
 
 1. **Milestone 1 — Foundation & Project Scaffolding** *(Complete)*
-2. **Milestone 2 — Public & Participant UI + Anime.js Motion System** *(Next)*
-3. **Milestone 3 — Backend Foundation (Supabase Schema, Auth, Storage & RLS)**
-4. **Milestone 4 — Passwordless Registration, SRM/Non-SRM Branching & Email OTP**
-5. **Milestone 5 — Razorpay Payments, Idempotent Confirmation & QR Pass Issuance**
+2. **Milestone 2 — Public & Participant UI + Anime.js Motion System** *(Complete)*
+3. **Milestone 3 — Backend Foundation (Supabase Schema, Auth, Storage & RLS)** *(Complete)*
+4. **Milestone 4 — Passwordless Registration, SRM/Non-SRM Branching & Email OTP** *(Complete)*
+5. **Milestone 5 — Razorpay Payments, Idempotent Confirmation & QR Pass Issuance** *(Next)*
 6. **Milestone 6 — Admin Dashboard, RBAC & QR Check-in**
 7. **Milestone 7 — Security Review, QA, Deployment & Production Launch**
