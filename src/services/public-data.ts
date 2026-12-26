@@ -18,6 +18,23 @@ type EventRow = {
   display_order: number;
 };
 
+/** Database image fields store object paths; convert them to public bucket URLs for <img>. */
+function publicAssetUrl(client: ReturnType<typeof requireSupabase>, path: string | null): string {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  return client.storage.from('fest-public').getPublicUrl(path).data.publicUrl;
+}
+
+/** Give published events a local image when organizers have not uploaded a banner yet. */
+function eventBannerUrl(client: ReturnType<typeof requireSupabase>, path: string | null, category: string): string {
+  const uploadedImage = publicAssetUrl(client, path);
+  if (uploadedImage) return uploadedImage;
+
+  if (category === 'CRISIS') return '/images/delegate-roundtable.jpg';
+  if (category === 'NATIONAL') return '/images/parliament-chamber.jpg';
+  return '/images/assembly-hall.jpg';
+}
+
 /** Fetches only published events; RLS also prevents drafts from reaching public visitors. */
 export async function getPublishedEvents(): Promise<CommitteeItem[]> {
   const client = requireSupabase();
@@ -41,10 +58,11 @@ export async function getPublishedEvents(): Promise<CommitteeItem[]> {
     rulesOfProcedure: row.rules ?? '',
     executiveBoard: '',
     backgroundGuideLabel: '',
-    bannerImageUrl: row.banner_image_path ?? '',
+    bannerImageUrl: eventBannerUrl(client, row.banner_image_path, row.category),
     feePaise: row.fee_paise,
     capacity: row.capacity,
-    remainingSpots: row.capacity,
+    // Public reads do not expose registration totals, so do not present capacity as remaining seats.
+    remainingSpots: null,
     registrationOpen: row.registration_open,
     isFeatured: row.is_featured,
     displayOrder: row.display_order,
@@ -73,7 +91,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     campusAddress: '',
     registrationOpen: data.registration_open,
     contactEmail: data.contact_email ?? '',
-    contactPhone: data.contact_phone ?? undefined,
+    contactPhone: data.contact_phone ?? '',
     socialLinks: (data.social_links ?? {}) as Record<string, string>,
   };
 }
@@ -125,7 +143,7 @@ export async function getActiveSponsors(): Promise<SponsorItem[]> {
       tier: isTitle ? 'TITLE' : 'ASSOCIATE',
       tierLabel: row.tier,
       websiteUrl: row.website_url ?? undefined,
-      logoUrl: row.logo_path ?? undefined,
+      logoUrl: row.logo_path ? publicAssetUrl(client, row.logo_path) : undefined,
       description: row.description ?? undefined,
     };
   });

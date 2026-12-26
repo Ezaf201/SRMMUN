@@ -285,6 +285,9 @@ export function AdminLayout() {
 
         {/* Main Workspace */}
         <main id="admin-main-content" className="admin-workspace-main flex-1 p-gutter-md lg:p-gutter-xl" tabIndex={-1}>
+          <div className="mb-gutter-md rounded-sm border border-antique-gold/60 bg-antique-gold/10 px-gutter-md py-3 text-body-sm text-midnight-navy" role="status">
+            Admin save actions are built. Apply the pending Supabase permissions migration to enable them; payment reconciliation and QR check-in remain disabled.
+          </div>
           <Outlet />
         </main>
       </div>

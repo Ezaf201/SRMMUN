@@ -12,7 +12,7 @@ The platform is a public cultural-fest website, passwordless/OTP-backed registra
 - **Passwordless Registration & Participant Dashboard:** Participants do not need to pre-create a password account to register; their verified email identity (via Email OTP) links their registration(s) so they can log back in via Email OTP to view their **Participant Dashboard** (details, payment status, and QR pass—with UI display format finalized in Milestone 2). Staff/admin accounts remain strictly isolated.
 - **Server-Authoritative Truth:** Event fees (stored in integer `paise`), capacity enforcement, email OTP verification, payment confirmation, and QR check-in validation happen strictly on the server (PostgreSQL + Supabase Edge Functions).
 - **Idempotency & Race Safety:** Atomic capacity allocation prevents overselling; payment verification (`verify-payment` callback and `razorpay-webhook`) routes through a shared, idempotent confirmation routine.
-- **Defense-in-Depth Security:** Row Level Security (RLS) on every table, zero secrets in the frontend bundle, private Storage for non-SRM College IDs, hashed OTPs, and strict isolation between participant sessions and staff RBAC.
+- **Defense-in-Depth Security:** Row Level Security (RLS) on every table, zero secrets in the frontend bundle, hashed OTPs, and strict isolation between participant sessions and staff RBAC.
 - **Configuration-Driven Content:** Fest metadata, events, pricing, schedules, sponsors, ads, and announcements are managed through the Admin Dashboard rather than hardcoded.
 
 ---
@@ -35,7 +35,7 @@ flowchart LR
         EF["Supabase Edge Functions\n(Registration, OTP, Payments, Check-in)"]
         PG["Supabase PostgreSQL\n(Tables, Constraints, RLS, Audit Logs)"]
         ST_PUB["Storage: Public Bucket\n(Event Banners, Sponsor Logos, Ads)"]
-        ST_PRIV["Storage: Private Bucket\n(Non-SRM College IDs)"]
+        ST_PRIV["No private College ID upload in current registration"]
     end
 
     subgraph External["External Providers"]
@@ -74,7 +74,7 @@ flowchart LR
 | **Database** | Supabase PostgreSQL | Relational data, integer `paise` currency, UTC timestamps, RLS |
 | **Auth** | Supabase Auth | Role-isolated Staff/Admin sign-in + passwordless Participant Email OTP sessions (no public admin sign-up) |
 | **Server Logic** | Supabase Edge Functions | Validation, OTP lifecycle, Razorpay orders/webhooks, QR check-in, email dispatch |
-| **Storage** | Supabase Storage | Public bucket (logos, banners) + Private bucket (non-SRM College IDs) |
+| **Storage** | Supabase Storage | Public bucket for approved logos and banners; private uploads are not part of the current registration flow |
 | **Payments** | Razorpay | Standard Checkout, server-side signature verification, webhooks |
 | **Email** | Transactional Email Provider | 6-digit email OTP delivery, confirmation passes, enquiry alerts |
 
@@ -120,8 +120,7 @@ flowchart TD
     B -->|SRM| C1["Select/confirm SRM Institution\nEnter srm_registration_number\n(Hide College ID upload)"]
     C1 --> C2["Client & server validate against\nconfigurable SRM reg-no rule"]
 
-    B -->|NON_SRM| D1["Enter/select Non-SRM Institution Name\nUpload College ID Image (JPG/JPEG/PNG, <=5MB)\n(Hide SRM reg-no field)"]
-    D1 --> D2["Server validates file type/size\nStore in PRIVATE Supabase Storage bucket\nSave college_id_path"]
+    B -->|NON_SRM| D1["Enter Non-SRM College / Institution Name\n(Hide SRM reg-no field)"]
 
     C2 --> E["Enter Full Name, Email, Phone,\noptional Dept/Year, & Policy Consent"]
     D2 --> E
@@ -225,7 +224,7 @@ sequenceDiagram
   - Event & schedule info (`title`, `slug`, `venue`, `starts_at`, `ends_at`).
   - Payment summary (`amount_paise`, `currency`, `status`, `razorpay_order_id`, timestamps—never secret/webhook internals).
   - Pass details (`qr_token` rendered as QR code, `checked_in`, `checked_in_at`).
-- **Non-SRM College ID Privacy:** Raw private Storage files in `college_id_path` remain accessible only to authorized verification staff per the addendum; the dashboard displays upload/verification status rather than exposing public file URLs.
+- **Non-SRM institution details:** Collect the college/institution name as free text. No College ID document is collected in the current flow.
 
 ---
 
@@ -265,8 +264,8 @@ No public admin sign-up exists. A `Super Admin` provisions staff accounts in Sup
 #### Addendum-Specific Admin Requirements
 - Filter registrations by `institution_type` (`SRM` / `NON_SRM`) and email verification status (`email_verified_at`).
 - View `institution_name` and `srm_registration_number` where applicable.
-- **Private College ID Preview:** Only explicitly authorized staff can request short-lived signed URLs (via Edge Function) to preview `college_id_path` images; access/verification actions are logged in `audit_logs`.
-- **CSV Exports:** Include `institution_type` and `institution_name`; exclude sensitive College ID links unless explicitly authorized and securely handled.
+
+- **CSV Exports:** Include `institution_type` and `institution_name`; exclude the unused legacy College ID path.
 
 ---
 
@@ -423,7 +422,7 @@ erDiagram
 ```
 
 ### Key Schema & Consistency Notes
-- **Institution Constraints:** Database `CHECK` constraints enforce `institution_type IN ('SRM', 'NON_SRM')` and ensure `srm_registration_number` (when `SRM`, once format is finalized) or `college_id_path` (when `NON_SRM`) is present as required.
+- **Institution Constraints:** Database `CHECK` constraints enforce `institution_type IN ('SRM', 'NON_SRM')` and ensure `srm_registration_number` for SRM registrations and a non-empty `institution_name` for non-SRM registrations.
 - **Duplicate & Capacity Policy:** Add unique/partial index on `(event_id, lower(email))` if one registration per email per event is confirmed; use transactional/RPC capacity reservation rather than trusting a plain mutable counter.
 - **Naming Note:** The source blueprint's schema table mentions `conference_name` inside `site_settings`—during implementation, align this to `fest_name` (or keep clearly documented) to match the cultural fest domain.
 
@@ -503,7 +502,7 @@ college-fest/
 1. **Foundation:** Vite + React + TypeScript + Tailwind setup, routing shell (including `/login` & `/dashboard`), design tokens, Git repo.
 2. **Public & Participant UI:** All public pages + Participant Dashboard UI (display format finalized here) + Anime.js motion system (accessible, `prefers-reduced-motion` compliant).
 3. **Backend Foundation:** Supabase project, SQL migrations, RLS policies (public, participant self-service, and staff RBAC), Auth, public/private Storage buckets.
-4. **Registration:** Dynamic SRM/Non-SRM form, private ID upload, Email OTP Edge Functions, participant identity linking, capacity & duplicate enforcement.
+4. **Registration:** Dynamic SRM/Non-SRM form with free-text non-SRM institution name, Email OTP Edge Functions, participant identity linking, capacity & duplicate enforcement.
 5. **Payments:** Razorpay order creation, Checkout, `verify-payment` + `razorpay-webhook` idempotency, confirmation email, opaque QR pass.
 6. **Admin Dashboard:** Analytics, SRM/Non-SRM filters, private ID preview, CSV export, event/sponsor/ad/announcement CRUD, RBAC, QR check-in, audit logs.
 7. **Production Launch:** RLS & security audit, backup/restore test, Cloudflare Pages deployment, live Razorpay switch-over, monitoring.

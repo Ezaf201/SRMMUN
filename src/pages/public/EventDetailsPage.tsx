@@ -119,10 +119,10 @@ export function EventDetailsPage() {
               </div>
               <div className="flex justify-between py-3">
                 <dt className="font-label text-label-md uppercase text-slate-accessible">
-                  Availability
+                  Seat limit
                 </dt>
                 <dd className="font-title text-title-md tabular-nums text-midnight-navy">
-                  {committee.capacity == null ? 'No seat limit' : `${committee.remainingSpots ?? committee.capacity} / ${committee.capacity} Seats`}
+                  {committee.capacity == null ? 'No seat limit' : `${committee.capacity} seats maximum`}
                 </dd>
               </div>
               <div className="flex justify-between py-3">

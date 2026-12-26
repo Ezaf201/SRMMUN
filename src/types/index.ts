@@ -14,13 +14,6 @@ export type RegistrationStatus =
   | 'CANCELLED'
   | 'REFUNDED';
 
-export type PaymentStatus =
-  | 'CREATED'
-  | 'AUTHORIZED'
-  | 'CAPTURED'
-  | 'FAILED'
-  | 'REFUNDED';
-
 export type CommitteeCategory = 'UN' | 'CRISIS' | 'NATIONAL' | '';
 
 export interface SiteSettings {
@@ -103,37 +96,3 @@ export interface AnnouncementItem {
   publishedAt: string;
 }
 
-export interface ParticipantRegistrationView {
-  id: string;
-  registrationCode: string;
-  status: RegistrationStatus;
-  fullName: string;
-  email: string;
-  phone: string;
-  institutionType: InstitutionType;
-  institutionName: string;
-  srmRegistrationNumber?: string | null;
-  collegeIdUploaded: boolean;
-  emailVerifiedAt: string | null;
-  amountPaise: number;
-  createdAt: string;
-  event: {
-    id: string;
-    title: string;
-    slug: string;
-    venue?: string;
-    startsAt?: string;
-    endsAt?: string;
-  };
-  payment?: {
-    razorpayOrderId: string;
-    status: PaymentStatus;
-    amountPaise: number;
-    currency: string;
-  } | null;
-  pass?: {
-    qrToken: string;
-    checkedIn: boolean;
-    checkedInAt: string | null;
-  } | null;
-}

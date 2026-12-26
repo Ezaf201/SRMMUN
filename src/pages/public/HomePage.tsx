@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { createScope } from 'animejs';
 import {
   animate,
@@ -7,8 +7,11 @@ import {
   prefersReducedMotion,
   stagger,
 } from '@/animations/motion';
+import { ScrollStack, ScrollStackItem } from '@/components/common/ScrollStack';
+import { CouncilFlipCard } from '@/components/home/CouncilFlipCard';
 import { DiplomaticScene } from '@/components/home/DiplomaticScene';
 import { ParticipantPassPreview } from '@/components/home/ParticipantPassPreview';
+import type { MainLayoutOutletContext } from '@/components/layout/MainLayout';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
   BRAND_ASSETS,
@@ -20,25 +23,26 @@ import {
   SEED_SITE_SETTINGS,
   SEED_SPONSORS,
 } from '@/services/seedData';
-import { getActiveSponsors, getPublicSchedule, getPublishedEvents, getSiteSettings } from '@/services/public-data';
+import {
+  getActiveSponsors,
+  getPublicSchedule,
+  getPublishedEvents,
+  getSiteSettings,
+} from '@/services/public-data';
 import type { CommitteeItem, ScheduleSession, SiteSettings, SponsorItem } from '@/types';
 
 export function HomePage() {
   useDocumentTitle('Where Diplomacy Meets Ideas | SRMIST Delhi-NCR');
   const aboutHeadline = 'A Forum Built for Deliberate Statesmanship.';
+  const outletContext = useOutletContext<MainLayoutOutletContext | null>();
+  const homeRevealed = outletContext?.homeRevealed ?? true;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const heroBgRef = useRef<HTMLImageElement | null>(null);
-  const previewImgRef = useRef<HTMLImageElement | null>(null);
   const schedulePanelRef = useRef<HTMLDivElement | null>(null);
-  const floatWrapRef = useRef<HTMLDivElement | null>(null);
 
-  const [selectedCommitteeId, setSelectedCommitteeId] = useState(
-    SEED_COMMITTEES[0].id,
-  );
   const [activeScheduleDay, setActiveScheduleDay] = useState<1 | 2>(1);
-  const [hoverPreviewSrc, setHoverPreviewSrc] = useState<string | null>(null);
   const [crestError, setCrestError] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(SEED_SITE_SETTINGS);
   const [committees, setCommittees] = useState<CommitteeItem[]>(SEED_COMMITTEES);
@@ -46,8 +50,8 @@ export function HomePage() {
   const [sponsors, setSponsors] = useState<SponsorItem[]>(SEED_SPONSORS);
 
   useEffect(() => {
-    // Load each public data group independently; one failed query should not discard the others.
-    // Seed content remains in state unless Supabase returns actual rows.
+    // Keep the editorial homepage backed by the live public Supabase data.
+    // If one public query fails, the corresponding seed content remains visible.
     let active = true;
     void Promise.allSettled([
       getSiteSettings(),
@@ -56,9 +60,9 @@ export function HomePage() {
       getActiveSponsors(),
     ]).then(([settingsResult, eventsResult, scheduleResult, sponsorsResult]) => {
       if (!active) return;
+
       if (settingsResult.status === 'fulfilled') {
         const live = settingsResult.value;
-        // Some settings start blank in a new database; fill those fields from sample content.
         setSiteSettings({
           ...SEED_SITE_SETTINGS,
           ...live,
@@ -82,24 +86,23 @@ export function HomePage() {
       if (sponsorsResult.status === 'fulfilled' && sponsorsResult.value.length) setSponsors(sponsorsResult.value);
       else if (sponsorsResult.status === 'rejected') console.error('Unable to load sponsors from Supabase; using sample content.', sponsorsResult.reason);
     });
+
     return () => {
       active = false;
     };
   }, []);
 
-  const selectedCommittee =
-    committees.find((c) => c.id === selectedCommitteeId) ??
-    committees[0];
-
   const schedulePreviewSessions = scheduleSessions.filter(
     (s) => s.dayNumber === activeScheduleDay,
   ).slice(0, 3);
 
-  // Hero entrance + passive scroll parallax + scroll-triggered section reveals
+  // Hero entrance triggered once the homepage is revealed
   useEffect(() => {
     const reduced = prefersReducedMotion();
     const container = rootRef.current;
-    if (!container || reduced) return;
+    if (!homeRevealed || !container || reduced || !heroRef.current) return;
+    if (heroRef.current.dataset.heroAnimated === '1') return;
+    heroRef.current.dataset.heroAnimated = '1';
 
     const scope = createScope({ root: rootRef });
     scope.add(() => {
@@ -133,6 +136,19 @@ export function HomePage() {
         });
       }
     });
+
+    return () => {
+      scope.revert();
+    };
+  }, [homeRevealed]);
+
+  // Passive scroll parallax + scroll-triggered section reveals
+  useEffect(() => {
+    const reduced = prefersReducedMotion();
+    const container = rootRef.current;
+    if (!container || reduced) return;
+
+    const scope = createScope({ root: rootRef });
 
     // Subtle passive scroll parallax on hero background image
     let ticking = false;
@@ -180,9 +196,10 @@ export function HomePage() {
                 });
               }
 
-              const headings = sec.querySelectorAll(
-                'h2:not(.home-word-heading), h3',
-              );
+              const headings =
+                sec.id === 'committees'
+                  ? sec.querySelectorAll('h2:not(.home-word-heading)')
+                  : sec.querySelectorAll('h2:not(.home-word-heading), h3');
               if (headings.length > 0) {
                 animate(headings, {
                   translateY: [22, 0],
@@ -208,11 +225,9 @@ export function HomePage() {
               }
 
               const cards =
-                sec.id === 'delegate-journey'
+                sec.id === 'delegate-journey' || sec.id === 'committees'
                   ? []
-                  : Array.from(
-                      sec.querySelectorAll<HTMLElement>('article, .committee-row'),
-                    );
+                  : Array.from(sec.querySelectorAll<HTMLElement>('article'));
               if (cards.length > 0) {
                 animate(cards, {
                   translateY: [16, 0],
@@ -272,20 +287,6 @@ export function HomePage() {
     };
   }, []);
 
-  // Animate preview image when active committee changes
-  useEffect(() => {
-    if (prefersReducedMotion() || !previewImgRef.current) return;
-    const anim = animate(previewImgRef.current, {
-      opacity: [0.55, 1],
-      scale: [1.03, 1],
-      duration: 480,
-      ease: EASE_EDITORIAL,
-    });
-    return () => {
-      anim.revert();
-    };
-  }, [selectedCommitteeId]);
-
   // Animate schedule tab panel switch
   useEffect(() => {
     if (prefersReducedMotion() || !schedulePanelRef.current) return;
@@ -303,13 +304,6 @@ export function HomePage() {
   const isFinePointer =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-
-  const handleRowMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!isFinePointer || prefersReducedMotion() || !floatWrapRef.current) {
-      return;
-    }
-    floatWrapRef.current.style.transform = `translate3d(${event.clientX + 20}px,${event.clientY - 56}px,0)`;
-  };
 
   const handleJourneyCardMouseMove = (
     event: React.MouseEvent<HTMLElement>,
@@ -346,7 +340,7 @@ export function HomePage() {
           <img
             ref={heroBgRef}
             src={BRAND_ASSETS.heroHallUrl}
-            alt="Delegates seated in the SRMMUN diplomatic assembly hall"
+            alt="An empty parliamentary chamber arranged for formal debate"
             onError={(event) => {
               event.currentTarget.style.display = 'none';
             }}
@@ -510,7 +504,7 @@ export function HomePage() {
             <figure className="rounded-sm border border-antique-gold/60 bg-pure-white p-gutter-sm">
               <img
                 src={BRAND_ASSETS.aboutDossierUrl}
-                alt="Diplomatic gavel, conference dossier, and fountain pen on committee desk"
+                alt="A wooden gavel representing parliamentary procedure"
                 loading="lazy"
                 data-scroll-image
                 className="h-60 w-full rounded-none object-cover lg:h-[440px]"
@@ -579,7 +573,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 03 / Committee Explorer (Signature Interactive Section) */}
+      {/* 03 / Committee Explorer (ScrollStack + FlipCards) */}
       <section
         id="committees"
         className="scroll-slide border-b border-antique-gold/40 bg-midnight-navy py-gutter-xl text-pure-white lg:py-section-lg"
@@ -601,116 +595,33 @@ export function HomePage() {
               </h2>
             </div>
             <p className="max-w-md font-body text-body-md text-ice-blue">
-              Select or hover any council row to inspect its briefing preview. All
-              committee titles, agendas, and background guides are editable
-              placeholders.
+              Scroll to stack each council card and tap or press Enter on any
+              card to flip it for its full briefing.
             </p>
           </div>
 
-          <div className="grid grid-cols-12 items-start gap-gutter-xl pt-gutter-xl">
-            <div
-              onMouseMove={handleRowMouseMove}
-              onMouseLeave={() => setHoverPreviewSrc(null)}
-              className="col-span-12 divide-y divide-antique-gold/25 border-b border-antique-gold/25 lg:col-span-7"
+          <div className="pt-gutter-xl">
+            <ScrollStack
+              itemDistance={110}
+              itemStackDistance={28}
+              stackPosition="15%"
+              itemScale={0.045}
+              baseScale={0.82}
+              dimAmount={0.18}
+              blurAmount={0}
+              rotationAmount={0}
+              holdDistance={180}
+              useWindowScroll
             >
-              {committees.map((committee, index) => {
-                const isActive = committee.id === selectedCommittee.id;
-                const num = String(index + 1).padStart(2, '0');
-                return (
-                  <button
-                    key={committee.id}
-                    type="button"
-                    onMouseEnter={() => {
-                      setSelectedCommitteeId(committee.id);
-                      setHoverPreviewSrc(committee.bannerImageUrl);
-                    }}
-                    onClick={() => setSelectedCommitteeId(committee.id)}
-                    className={`committee-row group relative flex w-full items-center justify-between gap-gutter-md px-gutter-md py-gutter-lg text-left transition-colors ${
-                      isActive ? 'is-active bg-navy-80' : 'hover:bg-navy-80'
-                    }`}
-                  >
-                    <div className="flex items-baseline gap-gutter-md lg:gap-gutter-lg">
-                      <span className="font-label text-label-lg tabular-nums text-antique-gold">
-                        {num}
-                      </span>
-                      <div>
-                        <h3
-                          className={`font-headline text-headline-md transition-colors ${
-                            isActive
-                              ? 'text-antique-gold'
-                              : 'text-pure-white group-hover:text-antique-gold'
-                          }`}
-                        >
-                          {committee.title}
-                        </h3>
-                        <p className="font-body text-body-md text-ice-blue">
-                          {committee.agenda}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className="material-symbols-outlined shrink-0 text-antique-gold"
-                      aria-hidden="true"
-                    >
-                      arrow_forward
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="col-span-12 lg:sticky lg:top-28 lg:col-span-5">
-              <div className="flex flex-col gap-gutter-md rounded-sm border border-antique-gold/50 bg-navy-80 p-gutter-md">
-                <div className="overflow-hidden">
-                  <img
-                    ref={previewImgRef}
-                    src={selectedCommittee.bannerImageUrl}
-                    alt={`${selectedCommittee.title} preview`}
-                    className="h-56 w-full object-cover lg:h-72"
-                  />
-                </div>
-                <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md uppercase text-antique-gold">
-                    Council Briefing
-                  </span>
-                  <p className="font-body text-body-md text-pure-white">
-                    {selectedCommittee.agenda}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-antique-gold/25 pt-gutter-sm">
-                    <span className="font-label text-label-md text-ice-blue">
-                      {selectedCommittee.backgroundGuideLabel}
-                    </span>
-                    <div className="flex items-center gap-gutter-md">
-                      <Link
-                        to={`/events/${selectedCommittee.slug}`}
-                        className="font-label text-label-md uppercase text-ice-blue hover:text-antique-gold"
-                      >
-                        Mandate
-                      </Link>
-                      <Link
-                        to="/register"
-                        className="font-label text-label-md uppercase text-antique-gold hover:underline"
-                      >
-                        Apply →
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+              {committees.map((committee, index) => (
+                <ScrollStackItem key={committee.id}>
+                  <CouncilFlipCard committee={committee} index={index} />
+                </ScrollStackItem>
+              ))}
+            </ScrollStack>
           </div>
         </div>
       </section>
-
-      {/* Desktop cursor-following preview */}
-      {isFinePointer && hoverPreviewSrc ? (
-        <div
-          ref={floatWrapRef}
-          className="pointer-events-none fixed top-0 left-0 z-30 h-28 w-44 overflow-hidden rounded-sm border border-antique-gold bg-midnight-navy"
-        >
-          <img src={hoverPreviewSrc} alt="" className="h-full w-full object-cover" />
-        </div>
-      ) : null}
 
       {/* 04 / Why Participate */}
       <section
@@ -976,9 +887,6 @@ export function HomePage() {
             >
               <span className="font-label text-label-lg uppercase">
                 Begin Delegate Registration
-              </span>
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                arrow_forward
               </span>
             </Link>
             <Link

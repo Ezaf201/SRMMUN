@@ -532,7 +532,7 @@ export function RegisterPage() {
                           Other College / Institution
                         </p>
                         <p className="font-body text-label-sm text-slate-accessible">
-                          Requires Private College ID Upload
+                          Requires College or Institution Name
                         </p>
                       </div>
                       <span

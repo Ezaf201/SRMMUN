@@ -3,6 +3,8 @@
 > **Source Reference:** Consolidated from [College_Cultural_Fest_Website_Requirements_Blueprint_Final.docx](./College_Cultural_Fest_Website_Requirements_Blueprint_Final.docx) (prepared 2 December 2026) and [ARCHITECTURE_AND_FLOW_DESIGN.md](./ARCHITECTURE_AND_FLOW_DESIGN.md).  
 > **Purpose:** Complete milestone-by-milestone requirements and step-by-step execution guide for designing, building, testing, and launching the platform.
 
+> **Current implementation decisions (supersede conflicting blueprint text below):** Non-SRM delegates provide a free-text college/institution name; College ID upload is not required. SRM registration numbers use two uppercase letters followed by 13 digits. Registration is open for the `SRMMUN` event; its fee and capacity are unset (unlimited). Unpaid registrations reserve seats for 15 minutes, and one email may register once per event. The PRD milestones below preserve their original planning history; payment processing and the full database-backed staff console remain future work.
+
 ---
 
 ## 1. Product Vision, Scope & Constraints
@@ -124,7 +126,7 @@ Before finalizing validation rules and production content, track and confirm the
 5. **Step 2.5 — Finalize Format & Build Participant Dashboard UI (`/login` & `/dashboard`)**
    - `/login`: Clean passwordless Email OTP login form for returning participants.
    - `/dashboard`: **Confirm the exact visual layout and display format with you in this milestone**, then build the UI bound to typed participant view-models:
-     - Registration summary (registration code, status, institution type/name, SRM registration number or non-SRM College ID upload status, email verification badge).
+     - Registration summary (registration code, status, institution type/name, SRM registration number or non-SRM college/institution name, email verification badge).
      - Event & schedule details (title, venue, start/end time).
      - Payment status & receipt summary (`amount_paise`, currency, order ID, status, retry CTA if `PENDING`/`FAILED`).
      - Confirmed QR entry pass (`qr_token` rendered as QR code + printable/downloadable pass) and check-in status.
@@ -150,7 +152,7 @@ Before finalizing validation rules and production content, track and confirm the
      1. `profiles` (`id` FK → `auth.users`, `full_name`, `email`, `role`, `created_at`) — staff/admin only.
      2. `events` (`id`, `title`, `slug` unique, `description`, `category`, `banner_image`, `rules`, `fee_paise`, `capacity`, `registration_open`, `is_featured`, `display_order`, timestamps).
      3. `event_schedule` (`id`, `event_id` FK, `venue`, `starts_at`, `ends_at`).
-     4. `registrations` (`id`, `registration_code` unique, `participant_user_id` nullable FK → `auth.users`, `event_id` FK, `full_name`, `email`, `phone`, `department`, `year_of_study`, `institution_type` CHECK `IN ('SRM','NON_SRM')`, `institution_name`, `srm_registration_number`, `college_id_path`, `email_verified_at`, `amount_paise`, `status` (`PENDING`, `CONFIRMED`, `FAILED`, `CANCELLED`, `REFUNDED`), `created_at`).
+     4. `registrations` (`id`, `registration_code` unique, `participant_user_id` nullable FK → `auth.users`, `event_id` FK, `full_name`, `email`, `phone`, `department`, `year_of_study`, `institution_type` CHECK `IN ('SRM','NON_SRM')`, `institution_name`, `srm_registration_number`, optional legacy `college_id_path` (unused by current flow), `email_verified_at`, `amount_paise`, `status` (`PENDING`, `CONFIRMED`, `FAILED`, `CANCELLED`, `REFUNDED`), `created_at`).
      5. `email_otps` (`id`, `email`, `otp_hash`, `expires_at`, `attempt_count`, `verified_at`, `rate_limit_meta`, `created_at`).
      6. `payments` (`id`, `registration_id` FK, `razorpay_order_id` unique, `razorpay_payment_id` unique when present, `amount_paise`, `currency`, `status`, `signature_verification_meta`, timestamps).
      7. `participant_passes` (`id`, `registration_id` unique FK, `qr_token` unique, `checked_in`, `checked_in_at`, `checked_in_by` FK → `profiles`).
@@ -161,15 +163,14 @@ Before finalizing validation rules and production content, track and confirm the
      12. `audit_logs` (`id`, `actor_profile_id` FK, `action`, `entity_type`, `entity_id`, `metadata` JSONB, `created_at`).
      13. `webhook_events` (`id`, `provider_event_id` unique, `event_type`, `processing_status`, `received_at`, `processed_at`).
    - Add database indexes on `event_id`, `participant_user_id`, `registrations.status`, `email`, `registration_code`, `razorpay_order_id`, `razorpay_payment_id`, and filter timestamps.
-   - Add DB check constraints enforcing institution-specific requirements (`NON_SRM` requires `college_id_path`; `SRM` requires `srm_registration_number` once convention is confirmed).
+   - Add DB check constraints enforcing institution-specific requirements: SRM requires a valid `srm_registration_number`; non-SRM requires a non-empty `institution_name`.
 3. **Step 3.3 — Configure Supabase Auth & Storage Buckets**
    - Disable public **admin/staff** sign-up; keep staff accounts strictly in `profiles` (with MFA where supported). Configure passwordless **Email OTP** authentication for participants so their `auth.uid()` session stays strictly isolated from staff roles.
    - Create a **public** Storage bucket for approved event banners, sponsor logos, and ad banners.
-   - Create a **private** Storage bucket for non-SRM `college_id_path` uploads (no public URL access; access strictly via authenticated/authorized signed URLs).
 4. **Step 3.4 — Implement Row Level Security (RLS) Policies**
    - Enable RLS on **all** tables.
    - Anonymous (`anon`) role: `SELECT` only on published `events`, `event_schedule`, active `sponsors`/`sponsor_placements`, published `announcements`, and `site_settings`. Zero direct access to `registrations`, `payments`, `participant_passes`, `email_otps`, `contact_enquiries`, `profiles`, `audit_logs`, `webhook_events`.
-   - Participant sessions (`authenticated` with no staff `profiles` row): `SELECT` **only** their own `registrations` (`participant_user_id = auth.uid()`), linked `payments`, and `participant_passes` (read-only). Zero access to other participants' data, `email_otps`, `profiles`, `audit_logs`, `webhook_events`, or private College ID storage objects.
+   - Participant sessions (`authenticated` with no staff `profiles` row): `SELECT` **only** their own `registrations` (`participant_user_id = auth.uid()`), linked `payments`, and `participant_passes` (read-only). Zero access to other participants' data, `email_otps`, `profiles`, `audit_logs`, `webhook_events`.
    - Staff roles (`Super Admin`, `Admin`, `Registration Team`, `Finance Team`, `Marketing Team`): enforce role-specific `SELECT`/`INSERT`/`UPDATE`/`DELETE` policies in SQL.
 5. **Step 3.5 — Wire Public Pages to Live Supabase Read Services**
    - Replace Milestone 2 seed data in `src/services/` with typed Supabase queries for events, schedule, sponsors, announcements, and `site_settings`.
@@ -183,16 +184,16 @@ Before finalizing validation rules and production content, track and confirm the
 ---
 
 ### Milestone 4: Passwordless Registration, Institution Branching & Email OTP Flow
-**Goal:** Implement the dynamic SRM/Non-SRM registration form, private college ID upload, mandatory 6-digit email OTP verification, participant identity linking, and atomic pending registration creation.
+**Goal:** Implement the dynamic SRM/Non-SRM registration form, mandatory 6-digit email OTP verification, participant identity linking, and pending registration creation.
 
 #### Stepwise Tasks
 1. **Step 4.1 — Build Dynamic `/register` Form UI**
    - Implement passwordless registration (no pre-signup required) with instant, reload-free branching on `institution_type` (`SRM` vs `NON_SRM`):
      - **When `SRM`:** Show SRM institution selection, show mandatory `srm_registration_number` (live validation against configurable rule in `src/lib/`), hide College ID upload.
-     - **When `NON_SRM`:** Hide `srm_registration_number`, show required `institution_name` input/select, show mandatory College ID file uploader (`JPG`, `JPEG`, `PNG`, configurable optional `PDF`, configurable 5 MB max, allow file replacement before submission).
+     - **When `NON_SRM`:** Hide `srm_registration_number` and show a required free-text `institution_name`; do not request a College ID upload.
    - Collect `full_name`, `email`, `phone` (format/country validation), optional `department` & `year_of_study`, `event_id`, and mandatory consent checkbox (privacy, terms, event/refund policies).
-2. **Step 4.2 — Implement Private College ID Upload Flow**
-   - Upload non-SRM ID images to the **private** Storage bucket via a controlled Edge Function or signed upload flow that validates MIME type, file extension, file size, and binds `college_id_path` to the registration session.
+2. **Step 4.2 — Institution Data Handling**
+   - Store the non-SRM college/institution name as free text. The earlier private College ID upload flow was removed from the current requirements.
 3. **Step 4.3 — Build Email OTP Edge Functions (`send-email-otp` & `verify-email-otp`)**
    - Integrate the chosen transactional email provider using server-side secrets.
    - `send-email-otp`:
@@ -203,7 +204,7 @@ Before finalizing validation rules and production content, track and confirm the
      - Validate non-expired, unverified OTP record; enforce **max 5 verification attempts** per OTP; compare cryptographic hash in constant time.
      - On success, invalidate the OTP (`verified_at = NOW()`) to prevent replay and unlock the registration/payment progression.
 4. **Step 4.4 — Build `validate-registration` & `create-registration` Edge Functions**
-   - Re-validate all fields server-side: event open status, institution-specific fields, configurable SRM registration-number rule, private `college_id_path` existence (if `NON_SRM`), and confirmed email verification.
+   - Re-validate all fields server-side: event open status, institution-specific fields, the configured SRM registration-number rule, and confirmed email verification.
    - Enforce the organizer's duplicate policy (e.g., `(event_id, lower(email))` if single registration per event) and **atomic capacity check** (PostgreSQL transaction / RPC so concurrent submissions cannot oversell).
    - Generate a unique `registration_code`, link `participant_user_id` (from the verified participant OTP identity), copy trusted `fee_paise` from `events`, and create the `registrations` row with `status = 'PENDING'`.
 5. **Step 4.5 — Wire Participant Dashboard Login (`/login`) & Live Read Service**
@@ -213,7 +214,7 @@ Before finalizing validation rules and production content, track and confirm the
 
 #### Milestone 4 Acceptance Criteria
 - [ ] Form switches between `SRM` and `NON_SRM` fields cleanly without page reload.
-- [ ] Non-SRM registration cannot submit without a valid private College ID upload; College ID URLs are inaccessible publicly.
+- [ ] Non-SRM registration requires a college/institution name and does not require an ID upload.
 - [ ] OTP expiry (5 min), cooldown (60s), attempt cap (5), hashing, replay prevention, and rate limits work server-side.
 - [ ] Unverified emails cannot create a pending registration or proceed to payment.
 - [ ] Returning participants can authenticate via Email OTP on `/login` and view only their own registration details on `/dashboard`.
@@ -265,8 +266,7 @@ Before finalizing validation rules and production content, track and confirm the
 3. **Step 6.3 — Build Registrations & Non-SRM ID Review Module**
    - Search and filter by event, payment/registration status, `institution_type` (`SRM` / `NON_SRM`), and email verification status (`email_verified_at`).
    - Display `institution_name` and `srm_registration_number` where applicable.
-   - Provide an authorized **Private College ID Preview** backed by a role-checked Edge Function generating short-lived signed URLs (and logging access in `audit_logs`).
-   - Implement CSV export including `institution_type` and `institution_name`, excluding sensitive College ID links unless explicitly authorized and securely handled.
+   - Implement CSV export including `institution_type` and `institution_name`, including the institution name and excluding unused legacy College ID paths.
    - Support controlled status/detail corrections logged to `audit_logs`.
 4. **Step 6.4 — Build Payments & Reconciliation Module**
    - View order/payment IDs, amounts, statuses, timestamps, and webhook reconciliation state.
@@ -316,7 +316,7 @@ Before finalizing validation rules and production content, track and confirm the
 
 #### Milestone 7 Acceptance Criteria (Master Launch Checklist)
 - [ ] All public routes load, are responsive, and reflect live admin data.
-- [ ] Registration works without pre-created passwords, with dynamic SRM/Non-SRM fields, private College ID upload, and mandatory Email OTP gate.
+- [ ] Registration works without pre-created passwords, with dynamic SRM/Non-SRM fields, free-text non-SRM institution name, and mandatory Email OTP gate.
 - [ ] Returning participants can log in via Email OTP and view their own registration details, payment status, and QR pass on `/dashboard` (with zero access to other users' data or `/admin/*`).
 - [ ] Server-side pricing, atomic capacity, duplicate rules, Razorpay signatures/webhooks, idempotency, single confirmation email, and single opaque QR pass all pass live smoke tests.
 - [ ] Admin RBAC, private ID preview, CSV export, QR check-in, and audit logs verified.

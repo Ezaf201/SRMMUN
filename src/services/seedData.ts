@@ -11,12 +11,10 @@ import type {
 export const BRAND_ASSETS = {
   crestUrl:
     'https://lh3.googleusercontent.com/aida/ALJJyrDP7EZpdEpKpYOkOuXULZ7JaFmpyQ9m4bIK5xVKlBMPFidXBHMecoNFxTg-BWVORwOvWcV3LtXZSNHEfzr9qbYvQ8dy39gbnVedHjTPvtD1RRCn_mhIbW9AGIh0AI9-vbUoqopmMoYjkJ9pzCq8yfKOQUT5dRvG4ISjgSriJrymBRxgOV0ynIjThkmgjkIR3diWIlDd8z7zLu-qvqRxy_MbzQkhDW7fVuakpfUGgd3h-JiC2CNr3IY600I',
-  heroHallUrl:
-    'https://lh3.googleusercontent.com/aida/ALJJyrBilB0CMUzablxc1X0TJi_fsQYFemVXNh8rNa1IU-_vcZ-PkorttLXvmHv_qqkGPfhAa1ucK3pQDO5dq9bbFdZTp_j5g8a_Q7JBvDl6kro5bhUMmMKqoyqPwriYfZAHYW9topADA8GWeN_KS3qKmeu3JAA7L316UVVZjtbXjBkXg8F2RBd2KzyWjQTPluzkccrvRShObLzukRF0Dh1qb9Xs9ctMCt8kVi1XVhM25Lz4IMeDCcp9',
-  aboutDossierUrl:
-    'https://lh3.googleusercontent.com/aida/ALJJyrB68xyGtLfg16Rdj9QG8Ie97SqSVGRe6jC_OQboiW6Yb9nBGIRkLZAK8O8MqLk54B-ioMF08M4CRy2v5t-Aar1j1exoSl3G_5-BMN8qGtWnm5LdVwbpwMOsK9QK_LNZlo_jwNoRyAiDW_ZvLwPWT4H3jViydgrA88AgM62BSxX-AsP7bKJuv1xLu5FOGNOpA4GWIMgpQPpz7w2XfYbUmTmVlyJOQSOhZEGvx2ts6rQ8buO-VTY2NL08gQ',
-  aboutMandateUrl:
-    'https://lh3.googleusercontent.com/aida/ALJJyrBzdwzopHtXaINZfWIVjx_nRHh0HqkRbk3Sw6Pf_QmeVzozXq7-hEUG5cOv4yeDR8yh7aiskW2hWJE-69dcd5WTun_L2k2eDJyNXL8vq-hYG78FO3rdpu5Uxd_xQsB2h17_ND89awqH4C__XOaDppVwgs4JoKsrwC0a_7oN65AbgY_LjS3jvgLnduVg3rjb1Yp-tqhP5gJS4JTgIc996Yjol1JeatFDVkE9mzb5JzrqKOEe0fc1DXL78Q',
+  // Keep photo assets in the repository so local development does not rely on expiring image URLs.
+  heroHallUrl: '/images/assembly-hall.jpg',
+  aboutDossierUrl: '/images/diplomatic-gavel.jpg',
+  aboutMandateUrl: '/images/delegate-roundtable.jpg',
 } as const;
 
 export const SEED_SITE_SETTINGS: SiteSettings = {
@@ -54,8 +52,7 @@ export const SEED_COMMITTEES: CommitteeItem[] = [
     rulesOfProcedure: 'UNA-USA Standard',
     executiveBoard: '[Chair Placeholder]',
     backgroundGuideLabel: '[Background Guide Link Placeholder]',
-    bannerImageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrBWF2DUC-9DnOVzBBykTu0zvs6yzSJf-OJ3dFiVVBGHeKPmkrDw8HLssRUHNzqBVNKKiHgrTL4kXxJZPsg6lwkzYxbRzV160HzfqVOw-1kAY6JsEU5m-4tSzZVBY1LWSjDfOI5IZebOZlUPRuZJteBJcuiHzmUCgYlFNd2a_5kbeizXdMgUVzh8_EBiAm2wQxu1x2_BzRVvtlOMmxORvbd7oE8I2ew8VUZxUWYjKyLYv88UIlrZvFQ-JamQYQ',
+    bannerImageUrl: '/images/parliament-session.jpg',
     feePaise: null,
     capacity: 30,
     remainingSpots: 18,
@@ -77,8 +74,7 @@ export const SEED_COMMITTEES: CommitteeItem[] = [
     rulesOfProcedure: 'UNA-USA Standard',
     executiveBoard: '[Chair Placeholder]',
     backgroundGuideLabel: '[Background Guide Link Placeholder]',
-    bannerImageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrDrpjMjJUK7vR7wL1g5Wei-O4gqeVE8vZ4ha3QVaXe2tGlaPMuggz9d2_rs7PNESRAxCYOCWvs1pKvGoOBwCo59_FSGetVUjXlMa_KXTiwvo2boMgNQ0JKwvyZSvmU_qY-DV10fmp9YC3IBMq_VtJE83tPd4OMxC9XUlcWI0ejal9uV30Q2L4SORG32OYiYX6V6wd4dulSaIakxcu-mpo3Mld1_l-35kqqOQok-BfmqoNeAP8Je3EreCy5CjlQ',
+    bannerImageUrl: '/images/parliament-chamber.jpg',
     feePaise: null,
     capacity: 65,
     remainingSpots: 42,
@@ -100,8 +96,7 @@ export const SEED_COMMITTEES: CommitteeItem[] = [
     rulesOfProcedure: 'Continuous Crisis',
     executiveBoard: '[Chair Placeholder]',
     backgroundGuideLabel: '[Background Guide Link Placeholder]',
-    bannerImageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrD5GKo21v_XUrABaWRjZM-TDwgnra-6uamZoIeUQaPr4K00wthVKai-8DigTZ2LuRPBtGRss6g1eYmfW0p6K8hHsi6li6EkU0sw2gq_Xn_l7ul2et_wS4w93JlM9UOcVw4sRvp5jen5uLLCn8SfNjLWhCWEjRhKSGueWeLGIlv9Spo0fxjIlaZQ-riKwf2DyUZ4FPoQ0XcD3XfkgYJQjvLbk7MAfDUL3nBrtLSWNlcv1o5ll3rh9Dkd0BFA21o',
+    bannerImageUrl: '/images/delegate-roundtable.jpg',
     feePaise: null,
     capacity: 24,
     remainingSpots: 12,
@@ -123,8 +118,7 @@ export const SEED_COMMITTEES: CommitteeItem[] = [
     rulesOfProcedure: 'Indian Parliamentary',
     executiveBoard: '[Chair Placeholder]',
     backgroundGuideLabel: '[Background Guide Link Placeholder]',
-    bannerImageUrl:
-      'https://lh3.googleusercontent.com/aida/ALJJyrBzdwzopHtXaINZfWIVjx_nRHh0HqkRbk3Sw6Pf_QmeVzozXq7-hEUG5cOv4yeDR8yh7aiskW2hWJE-69dcd5WTun_L2k2eDJyNXL8vq-hYG78FO3rdpu5Uxd_xQsB2h17_ND89awqH4C__XOaDppVwgs4JoKsrwC0a_7oN65AbgY_LjS3jvgLnduVg3rjb1Yp-tqhP5gJS4JTgIc996Yjol1JeatFDVkE9mzb5JzrqKOEe0fc1DXL78Q',
+    bannerImageUrl: '/images/parliament-chamber.jpg',
     feePaise: null,
     capacity: 50,
     remainingSpots: 28,
@@ -411,7 +405,7 @@ export const SEED_FAQS: FaqItem[] = [
     id: 'faq-1',
     question: 'How does SRM vs. Non-SRM registration verification work?',
     answer:
-      'SRMIST delegates enter their campus registration number and skip College ID upload. Non-SRM delegates upload a JPG/PNG College ID (up to 5 MB) stored in a private verification bucket accessible only to authorized staff.',
+      'SRMIST delegates enter their campus registration number. Delegates from other institutions enter their college name; no College ID upload is required.',
   },
   {
     id: 'faq-2',

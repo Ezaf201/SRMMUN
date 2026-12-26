@@ -60,7 +60,12 @@ Deno.serve(async (req) => {
       email_confirm: true,
       user_metadata: { account_type: 'participant' },
     });
-    if (createUserError && !/already (registered|exists)|email_exists/i.test(createUserError.message)) {
+    // Supabase can describe this conflict as "already been registered" and
+    // includes the stable `email_exists` code. Existing Auth users are valid
+    // participants here, so continue to mint their one-time sign-in link.
+    const isExistingAuthUser = createUserError?.code === 'email_exists'
+      || /already (been )?(registered|exists)|email_exists/i.test(createUserError?.message ?? '');
+    if (createUserError && !isExistingAuthUser) {
       throw createUserError;
     }
 
